@@ -11,9 +11,9 @@
 
 dartGenerator.forBlock['unittest_main'] = function(block) {
   // Container for unit tests.
-  var resultsVar = dartGenerator.nameDB_.getName('unittestResults',
+  let resultsVar = dartGenerator.nameDB_.getName('unittestResults',
       Blockly.Names.DEVELOPER_VARIABLE_TYPE);
-  var functionName = dartGenerator.provideFunction_(
+  let functionName = dartGenerator.provideFunction_(
       'unittest_report',
       [ 'String ' + dartGenerator.FUNCTION_NAME_PLACEHOLDER_ + '() {',
         '  // Create test report.',
@@ -43,7 +43,7 @@ dartGenerator.forBlock['unittest_main'] = function(block) {
         '  return report.join("\\n");',
         '}']);
   // Setup global to hold test results.
-  var code = resultsVar + ' = [];\n';
+  let code = resultsVar + ' = [];\n';
   // Say which test suite this is.
   code += 'print(\'\\n====================\\n\\n' +
       'Running suite: ' +
@@ -60,9 +60,9 @@ dartGenerator.forBlock['unittest_main'] = function(block) {
 };
 
 function dartDefineAssert() {
-  var resultsVar = dartGenerator.nameDB_.getName('unittestResults',
+  let resultsVar = dartGenerator.nameDB_.getName('unittestResults',
       Blockly.Names.DEVELOPER_VARIABLE_TYPE);
-  var functionName = dartGenerator.provideFunction_(
+  let functionName = dartGenerator.provideFunction_(
       'unittest_assertequals',
       [ 'void ' + dartGenerator.FUNCTION_NAME_PLACEHOLDER_ +
           '(dynamic actual, dynamic expected, String message) {',
@@ -98,11 +98,11 @@ function dartDefineAssert() {
 
 dartGenerator.forBlock['unittest_assertequals'] = function(block) {
   // Asserts that a value equals another value.
-  var message = dartGenerator.valueToCode(block, 'MESSAGE',
+  let message = dartGenerator.valueToCode(block, 'MESSAGE',
       dartGenerator.ORDER_NONE) || '';
-  var actual = dartGenerator.valueToCode(block, 'ACTUAL',
+  let actual = dartGenerator.valueToCode(block, 'ACTUAL',
       dartGenerator.ORDER_NONE) || 'null';
-  var expected = dartGenerator.valueToCode(block, 'EXPECTED',
+  let expected = dartGenerator.valueToCode(block, 'EXPECTED',
       dartGenerator.ORDER_NONE) || 'null';
   return dartDefineAssert() +
       '(' + actual + ', ' + expected + ', ' + message + ');\n';
@@ -110,11 +110,11 @@ dartGenerator.forBlock['unittest_assertequals'] = function(block) {
 
 dartGenerator.forBlock['unittest_assertvalue'] = function(block) {
   // Asserts that a value is true, false, or null.
-  var message = dartGenerator.valueToCode(block, 'MESSAGE',
+  let message = dartGenerator.valueToCode(block, 'MESSAGE',
       dartGenerator.ORDER_NONE) || '';
-  var actual = dartGenerator.valueToCode(block, 'ACTUAL',
+  let actual = dartGenerator.valueToCode(block, 'ACTUAL',
       dartGenerator.ORDER_NONE) || 'null';
-  var expected = block.getFieldValue('EXPECTED');
+  let expected = block.getFieldValue('EXPECTED');
   if (expected === 'TRUE') {
     expected = 'true';
   } else if (expected === 'FALSE') {
@@ -128,10 +128,10 @@ dartGenerator.forBlock['unittest_assertvalue'] = function(block) {
 
 dartGenerator.forBlock['unittest_fail'] = function(block) {
   // Always assert an error.
-  var resultsVar = dartGenerator.nameDB_.getName('unittestResults',
+  let resultsVar = dartGenerator.nameDB_.getName('unittestResults',
       Blockly.Names.DEVELOPER_VARIABLE_TYPE);
-  var message = dartGenerator.quote_(block.getFieldValue('MESSAGE'));
-  var functionName = dartGenerator.provideFunction_(
+  let message = dartGenerator.quote_(block.getFieldValue('MESSAGE'));
+  let functionName = dartGenerator.provideFunction_(
       'unittest_fail',
       [ 'void ' + dartGenerator.FUNCTION_NAME_PLACEHOLDER_ +
           '(String message) {',
@@ -145,7 +145,7 @@ dartGenerator.forBlock['unittest_fail'] = function(block) {
 };
 
 dartGenerator.forBlock['unittest_adjustindex'] = function(block) {
-  var index = dartGenerator.valueToCode(block, 'INDEX',
+  let index = dartGenerator.valueToCode(block, 'INDEX',
       dartGenerator.ORDER_ADDITIVE) || '0';
   // Adjust index if using one-based indexing.
   if (block.workspace.options.oneBasedIndex) {
