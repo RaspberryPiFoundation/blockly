@@ -17,6 +17,7 @@ import {MANUALLY_DISABLED} from '../constants.js';
 import {IconType} from '../icons/icon_types.js';
 import {hasBubble} from '../interfaces/i_has_bubble.js';
 import * as registry from '../registry.js';
+import type {State} from '../serialization/blocks.js';
 import * as utilsXml from '../utils/xml.js';
 import type {Workspace} from '../workspace.js';
 import * as Xml from '../xml.js';
@@ -33,11 +34,15 @@ export class BlockChange extends BlockBase {
   override type = EventType.BLOCK_CHANGE;
   /**
    * The element that changed; one of 'field', 'comment', 'collapsed',
-   * 'disabled', 'inline', or 'mutation'
+   * 'disabled', 'inline', 'mutation', or 'shadow'
    */
   element?: string;
 
-  /** The name of the field that changed, if this is a change to a field. */
+  /**
+   * The name of the field that changed, if this is a change to a field. If
+   * this is a change to a shadow, the name of the input whose shadow changed,
+   * or undefined for the next connection.
+   */
   name?: string;
 
   /** The original value of the element. */
@@ -153,6 +158,10 @@ export class BlockChange extends BlockBase {
    * @returns False if something changed.
    */
   override isNull(): boolean {
+    if (this.element === 'shadow') {
+      // Shadow states are objects, so we need to compare them by value.
+      return JSON.stringify(this.oldValue) === JSON.stringify(this.newValue);
+    }
     return this.oldValue === this.newValue;
   }
 
@@ -220,6 +229,13 @@ export class BlockChange extends BlockBase {
         eventUtils.fire(
           new BlockChange(block, 'mutation', null, oldState, value),
         );
+        break;
+      }
+      case 'shadow': {
+        const connection = this.name
+          ? block.getInput(this.name)?.connection
+          : block.nextConnection;
+        connection?.setShadowState((value as State | null) ?? null);
         break;
       }
       default:

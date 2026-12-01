@@ -6,7 +6,11 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
-import {defineMutatorBlocks} from './test_helpers/block_definitions.js';
+import {
+  defineMutatorBlocks,
+  defineRowBlock,
+  defineStackBlock,
+} from './test_helpers/block_definitions.js';
 import {
   sharedTestSetup,
   sharedTestTeardown,
@@ -95,6 +99,116 @@ suite('Block Change Event', function () {
         });
       });
     });
+
+    suite('Shadow', function () {
+      const shadowState = {'type': 'row_block', 'id': 'shadow_id'};
+      let block: Blockly.Block;
+      let connection: Blockly.Connection;
+
+      setup(function () {
+        defineRowBlock();
+        defineStackBlock();
+        block = Blockly.serialization.blocks.append(
+          {
+            'type': 'row_block',
+            'id': 'block_id',
+            'inputs': {'INPUT': {'shadow': shadowState}},
+          },
+          workspace,
+        );
+        const inputConnection = block.getInput('INPUT')?.connection;
+        assert.exists(inputConnection);
+        connection = inputConnection;
+        workspace.clearUndo();
+      });
+
+      test('Undo and redo a removed shadow', function () {
+        connection.setShadowState(null);
+        assert.isNull(connection.targetBlock());
+
+        workspace.undo(false);
+        assert.equal(connection.targetBlock()?.id, 'shadow_id');
+        assert.isTrue(connection.targetBlock()?.isShadow());
+
+        workspace.undo(true);
+        assert.isNull(connection.targetBlock());
+        assert.isNull(connection.getShadowState());
+      });
+
+      test('Undo and redo a replaced shadow', function () {
+        connection.setShadowState({'type': 'row_block', 'id': 'new_id'});
+
+        workspace.undo(false);
+        assert.equal(connection.targetBlock()?.id, 'shadow_id');
+
+        workspace.undo(true);
+        assert.equal(connection.targetBlock()?.id, 'new_id');
+      });
+
+      test('Undo a shadow removed under a real block', function () {
+        const realBlock = workspace.newBlock('row_block');
+        assert.exists(realBlock.outputConnection);
+        connection.connect(realBlock.outputConnection);
+        workspace.clearUndo();
+
+        connection.setShadowState(null);
+        workspace.undo(false);
+        assert.equal(connection.targetBlock(), realBlock);
+        assert.equal(connection.getShadowState()?.['id'], 'shadow_id');
+
+        realBlock.unplug();
+        assert.equal(connection.targetBlock()?.id, 'shadow_id');
+      });
+
+      test('Undo a shadow set with setShadowDom', function () {
+        connection.setShadowDom(null);
+
+        workspace.undo(false);
+        assert.equal(connection.targetBlock()?.id, 'shadow_id');
+      });
+
+      test('Undo a next connection shadow', function () {
+        const stackBlock = workspace.newBlock('stack_block');
+        const nextConnection = stackBlock.nextConnection;
+        assert.exists(nextConnection);
+        workspace.clearUndo();
+        nextConnection.setShadowState({'type': 'stack_block', 'id': 'next_id'});
+        assert.equal(stackBlock.getNextBlock()?.id, 'next_id');
+
+        workspace.undo(false);
+        assert.isNull(stackBlock.getNextBlock());
+        assert.isNull(nextConnection.getShadowState());
+      });
+
+      test('Loading a block with a shadow fires no shadow event', function () {
+        const events: Blockly.Events.Abstract[] = [];
+        workspace.addChangeListener((e) => events.push(e));
+        Blockly.serialization.blocks.append(
+          {
+            'type': 'row_block',
+            'inputs': {'INPUT': {'shadow': {'type': 'row_block'}}},
+          },
+          workspace,
+        );
+        assert.isFalse(
+          events.some(
+            (e) =>
+              e instanceof Blockly.Events.BlockChange && e.element === 'shadow',
+          ),
+        );
+      });
+
+      test('Setting the same shadow is a null event', function () {
+        const event = new Blockly.Events.BlockChange(
+          block,
+          'shadow',
+          'INPUT',
+          {...shadowState},
+          {...shadowState},
+        );
+        assert.isTrue(event.isNull());
+      });
+    });
   });
 
   suite('Serialization', function () {
@@ -118,6 +232,22 @@ suite('Block Change Event', function () {
         null,
         '',
         '<mutation hasInput="true"/>',
+      );
+
+      const json = origEvent.toJson();
+      const newEvent = Blockly.Events.fromJson(json, workspace);
+
+      assert.deepEqual(newEvent, origEvent);
+    });
+
+    test('shadow events round-trip through JSON', function () {
+      const block = workspace.newBlock('xml_block', 'block_id');
+      const origEvent = new Blockly.Events.BlockChange(
+        block,
+        'shadow',
+        'INPUT',
+        null,
+        {'type': 'xml_block', 'id': 'shadow_id'},
       );
 
       const json = origEvent.toJson();
