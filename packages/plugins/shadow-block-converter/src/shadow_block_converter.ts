@@ -285,8 +285,15 @@ function reifyEditedShadowBlock(
   }
 
   // The process of connecting a block overwrites the connection's shadow state,
-  // so revert it.
-  parentConnection.setShadowState(originalShadowState);
+  // so revert it. We do this with events disabled, otherwise core would record
+  // the change and undoing would create a shadow with the edited state instead
+  // of the original. BlockShadowStateChange reverts it again on redo.
+  Blockly.Events.disable();
+  try {
+    parentConnection.setShadowState(originalShadowState);
+  } finally {
+    Blockly.Events.enable();
+  }
   Blockly.Events.fire(
     new BlockShadowStateChange(
       parentBlock,
@@ -332,6 +339,11 @@ export function shadowBlockConversionChangeListener(
     return;
   }
   const blockEvent = event as Blockly.Events.BlockChange;
+
+  // Only changes to the block's contents are edits.
+  if (blockEvent.element !== 'field' && blockEvent.element !== 'mutation') {
+    return;
+  }
 
   if (!blockEvent.workspaceId || !blockEvent.blockId) {
     return;
