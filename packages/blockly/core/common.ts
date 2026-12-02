@@ -183,9 +183,24 @@ export function getParentContainer(
  * is called.
  * This method is a NOP if called after the first `Blockly.inject`.
  *
+ * @deprecated You almost certainly do not need to call this method. Since v13,
+ *     the WidgetDiv and DropDownDiv live inside of the injection div by
+ *     default. If your code calls this method, please try removing the call and
+ *     verify that the default behavior is satisfactory. If you encounter
+ *     issues, please leave a comment on
+ *     https://github.com/RaspberryPiFoundation/blockly/issues/10742.
  * @param newParent The container element.
  */
 export function setParentContainer(newParent: Element) {
+  deprecation.warn(
+    'setParentContainer',
+    'v13',
+    'v14. This method should be unnecessary; remove your call and ensure ' +
+      'that the default placement of the WidgetDiv, DropDownDiv and tooltips ' +
+      'inside the injection div is satisfactory. if you encounter issues, ' +
+      'please comment on ' +
+      'https://github.com/RaspberryPiFoundation/blockly/issues/10742.',
+  );
   parentContainer = newParent;
 }
 
