@@ -1256,6 +1256,7 @@ suite('Toolbox and flyout jump shortcuts (Ctrl/Cmd + Home / End)', function () {
       const toolboxElement = document.getElementById('toolbox-test');
       assert.isNotNull(toolboxElement);
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         toolbox: toolboxElement,
       });
       const toolbox_ = workspace.getToolbox();
@@ -1320,6 +1321,7 @@ suite('Toolbox and flyout jump shortcuts (Ctrl/Cmd + Home / End)', function () {
 
     setup(function () {
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         toolbox: {
           kind: 'flyoutToolbox',
           contents: [
@@ -1451,6 +1453,7 @@ suite('Toolbox and flyout paging shortcuts (Page Up / Page Down)', function () {
 
     setup(function () {
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         toolbox: {
           kind: 'flyoutToolbox',
           contents: new Array(6).fill({kind: 'block', type: 'basic_block'}),
@@ -1518,6 +1521,7 @@ suite('Toolbox and flyout paging shortcuts (Page Up / Page Down)', function () {
       const toolboxElement = document.getElementById('toolbox-test');
       assert.isNotNull(toolboxElement);
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         toolbox: toolboxElement,
       });
       const toolbox_ = workspace.getToolbox();
