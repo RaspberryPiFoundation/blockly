@@ -6,7 +6,10 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
-import {defineMutatorBlocks} from './test_helpers/block_definitions.js';
+import {
+  defineMutatorBlocks,
+  defineStackBlock,
+} from './test_helpers/block_definitions.js';
 import {
   sharedTestSetup,
   sharedTestTeardown,
@@ -94,6 +97,77 @@ suite('Block Change Event', function () {
           assert.isTrue((block as any).hasInput);
         });
       });
+    });
+  });
+
+  suite('Permissions', function () {
+    const permissions = [
+      {
+        element: 'deletable',
+        get: (block: Blockly.Block) => block.isOwnDeletable(),
+        set: (block: Blockly.Block, value: boolean) =>
+          block.setDeletable(value),
+      },
+      {
+        element: 'editable',
+        get: (block: Blockly.Block) => block.isOwnEditable(),
+        set: (block: Blockly.Block, value: boolean) => block.setEditable(value),
+      },
+      {
+        element: 'movable',
+        get: (block: Blockly.Block) => block.isOwnMovable(),
+        set: (block: Blockly.Block, value: boolean) => block.setMovable(value),
+      },
+    ];
+    let block: Blockly.Block;
+
+    setup(function () {
+      defineStackBlock();
+      block = workspace.newBlock('stack_block');
+      workspace.clearUndo();
+    });
+
+    for (const {element, get, set} of permissions) {
+      suite(element, function () {
+        test('Undo and redo', function () {
+          set(block, false);
+          workspace.undo(false);
+          assert.isTrue(get(block));
+          workspace.undo(true);
+          assert.isFalse(get(block));
+        });
+
+        test('Setting the same value fires no event', function () {
+          const events: Blockly.Events.Abstract[] = [];
+          workspace.addChangeListener((e) => events.push(e));
+          set(block, true);
+          assert.isEmpty(events);
+        });
+      });
+    }
+
+    test('Opening a mutator does not record permission changes', async function () {
+      const svgWorkspace = Blockly.inject('blocklyDiv');
+      try {
+        const ifBlock = Blockly.serialization.blocks.append(
+          {'type': 'controls_if'},
+          svgWorkspace,
+        );
+        const icon = ifBlock.getIcon(Blockly.icons.IconType.MUTATOR);
+        assert.instanceOf(icon, Blockly.icons.MutatorIcon);
+        await icon.setBubbleVisible(true);
+        const miniWorkspace = icon.getWorkspace();
+        assert.exists(miniWorkspace);
+
+        assert.isFalse(miniWorkspace.getTopBlocks()[0].isOwnMovable());
+        assert.isFalse(
+          miniWorkspace
+            .getUndoStack()
+            .some((e) => e instanceof Blockly.Events.BlockChange),
+        );
+      } finally {
+        svgWorkspace.dispose();
+      }
     });
   });
 

@@ -333,6 +333,11 @@ export function shadowBlockConversionChangeListener(
   }
   const blockEvent = event as Blockly.Events.BlockChange;
 
+  // Only changes to the block's contents are edits.
+  if (blockEvent.element !== 'field' && blockEvent.element !== 'mutation') {
+    return;
+  }
+
   if (!blockEvent.workspaceId || !blockEvent.blockId) {
     return;
   }
