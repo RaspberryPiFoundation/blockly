@@ -204,7 +204,7 @@ suite('Procedure blocks', function () {
         const testCases = [
           {
             title: 'Minimal definition',
-            xml: '<block type="' + testSuite.defType + '"/>',
+            xml: '<block type="' + testSuite.defType + '" id="1"/>',
             expectedXml:
               '<block xmlns="https://developers.google.com/blockly/xml" ' +
               'type="' +
@@ -221,7 +221,7 @@ suite('Procedure blocks', function () {
             xml:
               '<block type="' +
               testSuite.defType +
-              '">' +
+              '" id="1">' +
               '  <field name="NAME">do something</field>' +
               '</block>',
             expectedXml:
@@ -240,10 +240,10 @@ suite('Procedure blocks', function () {
             xml:
               '<block type="' +
               testSuite.defType +
-              '">\n' +
+              '" id="1">\n' +
               '  <mutation>\n' +
-              '    <arg name="x" varid="arg1"></arg>\n' +
-              '    <arg name="y" varid="arg2"></arg>\n' +
+              '    <arg name="x" varid="arg1" argid="3"></arg>\n' +
+              '    <arg name="y" varid="arg2" argid="4"></arg>\n' +
               '  </mutation>\n' +
               '  <field name="NAME">do something</field>\n' +
               '</block>',
@@ -253,12 +253,12 @@ suite('Procedure blocks', function () {
               testSuite.defType +
               '" id="1">\n' +
               '  <mutation>\n' +
-              '    <arg name="x" varid="arg1" argid="1"></arg>\n' +
-              '    <arg name="y" varid="arg2" argid="1"></arg>\n' +
+              '    <arg name="x" varid="arg1" argid="3"></arg>\n' +
+              '    <arg name="y" varid="arg2" argid="4"></arg>\n' +
               '  </mutation>\n' +
               '  <field name="NAME">do something</field>\n' +
-              '  <field name="1">x</field>\n' + // Because genUID is stubbed.
-              '  <field name="1">y</field>\n' +
+              '  <field name="3">x</field>\n' + // Because genUID is stubbed.
+              '  <field name="4">y</field>\n' +
               '</block>',
             assertBlockStructure: (block) => {
               assertDefBlockStructure(block, testSuite.hasReturn, ['x', 'y']);
@@ -267,7 +267,7 @@ suite('Procedure blocks', function () {
           {
             title: 'No statements definition',
             xml:
-              '<block type="procedures_defreturn">\n' +
+              '<block type="procedures_defreturn" id="1">\n' +
               '  <mutation statements="false"></mutation>\n' +
               '  <field name="NAME">do something</field>\n' +
               '</block>',
@@ -283,7 +283,7 @@ suite('Procedure blocks', function () {
           },
           {
             title: 'Minimal caller',
-            xml: '<block type="' + testSuite.callType + '"/>',
+            xml: '<block type="' + testSuite.callType + '" id="1"/>',
             expectedXml:
               '<block xmlns="https://developers.google.com/blockly/xml" ' +
               'type="' +
@@ -300,7 +300,7 @@ suite('Procedure blocks', function () {
             xml:
               '<block type="' +
               testSuite.callType +
-              '">\n' +
+              '" id="1">\n' +
               '  <mutation name="do something"/>\n' +
               '</block>',
             expectedXml:
@@ -319,7 +319,7 @@ suite('Procedure blocks', function () {
             xml:
               '<block type="' +
               testSuite.callType +
-              '">\n' +
+              '" id="1">\n' +
               '  <mutation name="do something">\n' +
               '    <arg name="x"></arg>\n' +
               '    <arg name="y"></arg>\n' +
@@ -353,6 +353,7 @@ suite('Procedure blocks', function () {
             title: 'Minimal definition',
             json: {
               type: testSuite.defType,
+              id: '1',
             },
             expectedJson: {
               type: testSuite.defType,
@@ -369,6 +370,7 @@ suite('Procedure blocks', function () {
             title: 'Common definition',
             json: {
               type: testSuite.defType,
+              id: '1',
               fields: {
                 NAME: 'do something',
               },
@@ -388,6 +390,7 @@ suite('Procedure blocks', function () {
             title: 'With vars definition',
             json: {
               type: testSuite.defType,
+              id: '1',
               fields: {
                 NAME: 'do something',
               },
@@ -437,6 +440,7 @@ suite('Procedure blocks', function () {
             title: 'No statements definition',
             json: {
               type: testSuite.defType,
+              id: '1',
               fields: {
                 NAME: 'do something',
               },
@@ -462,6 +466,7 @@ suite('Procedure blocks', function () {
             title: 'Minimal caller',
             json: {
               type: testSuite.callType,
+              id: '1',
             },
             expectedJson: {
               type: testSuite.callType,
@@ -478,6 +483,7 @@ suite('Procedure blocks', function () {
             title: 'Common caller',
             json: {
               type: testSuite.callType,
+              id: '1',
               extraState: {
                 name: 'do something',
               },
@@ -497,6 +503,7 @@ suite('Procedure blocks', function () {
             title: 'With vars caller',
             json: {
               type: testSuite.callType,
+              id: '1',
               extraState: {
                 name: 'do something',
                 params: ['x', 'y'],

@@ -143,7 +143,7 @@ suite('Text join block', function () {
     const testCases = [
       {
         title: 'Empty XML',
-        xml: '<block type="text_join"/>',
+        xml: '<block type="text_join" id="1"/>',
         expectedXml:
           '<block xmlns="https://developers.google.com/blockly/xml" ' +
           'type="text_join" id="1">\n' +
@@ -182,7 +182,7 @@ suite('Text join block', function () {
           'type="text_join" id="1">\n' +
           '  <mutation items="3"></mutation>\n' +
           '  <value name="ADD2">\n' +
-          '    <block type="logic_boolean" id="1">\n' +
+          '    <block type="logic_boolean" id="2">\n' +
           '      <field name="BOOL">FALSE</field>\n' +
           '    </block>\n' +
           '  </value>\n' +
@@ -208,6 +208,7 @@ suite('Text join block', function () {
         title: 'No mutation',
         json: {
           type: 'text_join',
+          id: '1',
         },
         expectedJson: {
           type: 'text_join',
@@ -258,7 +259,7 @@ suite('Text join block', function () {
             ADD2: {
               block: {
                 type: 'logic_boolean',
-                id: '1',
+                id: '2',
                 fields: {
                   BOOL: 'FALSE',
                 },

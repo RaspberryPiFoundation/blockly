@@ -17,7 +17,6 @@ import {
   runSetValueTests,
 } from './test_helpers/fields.js';
 import {
-  createGenUidStubWithReturns,
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
@@ -25,15 +24,9 @@ import {
 } from './test_helpers/setup_teardown.js';
 
 suite('Variable Fields', function () {
-  const FAKE_VARIABLE_NAME = 'default_name';
-  const FAKE_ID = 'id1';
   setup(function () {
     sharedTestSetup.call(this);
     this.workspace = new Blockly.Workspace();
-    // Stub for default variable name.
-    sinon
-      .stub(Blockly.Variables.TEST_ONLY, 'generateUniqueNameInternal')
-      .returns(FAKE_VARIABLE_NAME);
   });
   teardown(function () {
     sharedTestTeardown.call(this);
@@ -76,9 +69,7 @@ suite('Variable Fields', function () {
     fieldVariable.setSourceBlock(mockBlock);
 
     // No view to initialize, but still need to init the model.
-    const genUidStub = createGenUidStubWithReturns(FAKE_ID);
     fieldVariable.initModel();
-    genUidStub.restore();
 
     return fieldVariable;
   };
@@ -96,16 +87,16 @@ suite('Variable Fields', function () {
   };
 
   /**
-   * The expected default name for the field being tested.
-   * @type {*}
-   */
-  const defaultFieldName = FAKE_VARIABLE_NAME;
-  /**
    * Asserts that the field property values are set to default.
    * @param {!Blockly.FieldVariable} field The field to check.
    */
   const assertFieldDefault = function (field) {
-    assertFieldValue(field, FAKE_ID, defaultFieldName);
+    const variableId = field
+      .getSourceBlock()
+      .workspace.getVariableMap()
+      .getVariable('i')
+      .getId();
+    assertFieldValue(field, variableId, 'i');
   };
   /**
    * Asserts that the field properties are correct based on the test case.
@@ -113,7 +104,12 @@ suite('Variable Fields', function () {
    * @param {!FieldValueTestCase} testCase The test case.
    */
   const validTestCaseAssertField = function (field, testCase) {
-    assertFieldValue(field, FAKE_ID, testCase.expectedText);
+    const variableId = field
+      .getSourceBlock()
+      .workspace.getVariableMap()
+      .getVariable(field.getText())
+      .getId();
+    assertFieldValue(field, variableId, testCase.expectedText);
   };
 
   runConstructorSuiteTests(
@@ -171,9 +167,15 @@ suite('Variable Fields', function () {
   ];
 
   suite('setValue', function () {
+    const DEFAULT_VARIABLE_NAME = 'default_name';
+    const DEFAULT_VARIABLE_ID = 'id1';
+
     setup(function () {
+      this.workspace
+        .getVariableMap()
+        .createVariable(DEFAULT_VARIABLE_NAME, null, DEFAULT_VARIABLE_ID);
       this.workspace.getVariableMap().createVariable('name2', null, 'id2');
-      this.field = new Blockly.FieldVariable(null);
+      this.field = new Blockly.FieldVariable(DEFAULT_VARIABLE_NAME);
       initVariableField(this.workspace, this.field);
 
       // Invalid value test are expected to log errors.
@@ -191,8 +193,8 @@ suite('Variable Fields', function () {
     runSetValueTests(
       validValueTestCases,
       invalidValueTestCases,
-      FAKE_ID,
-      defaultFieldName,
+      DEFAULT_VARIABLE_ID,
+      DEFAULT_VARIABLE_NAME,
     );
   });
 
@@ -239,7 +241,7 @@ suite('Variable Fields', function () {
       // Expect that variables created after field creation will show up too.
       this.workspace.getVariableMap().createVariable('name2', '', 'id2');
       assertDropdownContents(fieldVariable, [
-        ['name1', 'id1'],
+        ['name1', this.workspace.getVariableMap().getVariable('name1').getId()],
         ['name2', 'id2'],
       ]);
     });
@@ -517,7 +519,6 @@ suite('Variable Fields', function () {
     setup(function () {
       this.workspace = new Blockly.Workspace();
       defineRowBlock();
-      createGenUidStubWithReturns(new Array(10).fill().map((_, i) => 'id' + i));
     });
 
     teardown(function () {
@@ -531,7 +532,7 @@ suite('Variable Fields', function () {
         block.getInput('INPUT').appendField(field, 'VAR');
         const jso = Blockly.serialization.blocks.save(block);
         assert.deepEqual(jso['fields'], {
-          'VAR': {'id': 'id2', 'name': 'x', 'type': ''},
+          'VAR': {'id': field.getValue(), 'name': 'x', 'type': ''},
         });
       });
 
@@ -546,7 +547,7 @@ suite('Variable Fields', function () {
         block.getInput('INPUT').appendField(field, 'VAR');
         const jso = Blockly.serialization.blocks.save(block);
         assert.deepEqual(jso['fields'], {
-          'VAR': {'id': 'id2', 'name': 'x', 'type': 'String'},
+          'VAR': {'id': field.getValue(), 'name': 'x', 'type': 'String'},
         });
       });
     });
@@ -559,7 +560,7 @@ suite('Variable Fields', function () {
         const jso = Blockly.serialization.blocks.save(block, {
           doFullSerialization: false,
         });
-        assert.deepEqual(jso['fields'], {'VAR': {'id': 'id2'}});
+        assert.deepEqual(jso['fields'], {'VAR': {'id': field.getValue()}});
         assert.isUndefined(jso['fields']['VAR']['name']);
         assert.isUndefined(jso['fields']['VAR']['type']);
       });
@@ -576,7 +577,7 @@ suite('Variable Fields', function () {
         const jso = Blockly.serialization.blocks.save(block, {
           doFullSerialization: false,
         });
-        assert.deepEqual(jso['fields'], {'VAR': {'id': 'id2'}});
+        assert.deepEqual(jso['fields'], {'VAR': {'id': field.getValue()}});
         assert.isUndefined(jso['fields']['VAR']['name']);
         assert.isUndefined(jso['fields']['VAR']['type']);
       });
@@ -587,7 +588,6 @@ suite('Variable Fields', function () {
     setup(function () {
       this.workspace = new Blockly.Workspace();
       defineRowBlock();
-      createGenUidStubWithReturns(new Array(10).fill().map((_, i) => 'id' + i));
     });
 
     teardown(function () {
@@ -628,7 +628,7 @@ suite('Variable Fields', function () {
       const variable = block.getField('VAR').getVariable();
       assert.equal(variable.name, 'test');
       assert.equal(variable.type, '');
-      assert.equal(variable.getId(), 'id2');
+      assert.exists(variable.getId());
     });
 
     test('Name, typed', function () {
@@ -647,7 +647,7 @@ suite('Variable Fields', function () {
       const variable = block.getField('VAR').getVariable();
       assert.equal(variable.name, 'test');
       assert.equal(variable.type, 'string');
-      assert.equal(variable.getId(), 'id2');
+      assert.exists(variable.getId());
     });
   });
   suite('ARIA', function () {

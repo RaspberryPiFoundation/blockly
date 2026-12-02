@@ -31,7 +31,7 @@ suite('WorkspaceSvg', function () {
   } = {};
 
   setup(function (this: Mocha.Context) {
-    ({clock} = sharedTestSetup.call(this, {fireEventsNow: false}));
+    ({clock} = sharedTestSetup.call(this));
     const toolbox = document.getElementById('toolbox-categories');
     assert.isNotNull(toolbox);
     workspace = Blockly.inject('blocklyDiv', {

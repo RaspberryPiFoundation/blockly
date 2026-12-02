@@ -6,6 +6,7 @@
 
 import {EventType} from '#core/events/type.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {defineBasicBlockWithField} from './test_helpers/block_definitions.ts';
 import {assertEventFired, assertEventNotFired} from './test_helpers/events.js';
 import {
@@ -17,12 +18,15 @@ import {getProperSimpleJson} from './test_helpers/toolbox_definitions.ts';
 import {dispatchPointerEvent} from './test_helpers/user_input.ts';
 
 suite('Gesture', function () {
-  function testGestureIsFieldClick(block, isFieldClick, eventsFireStub) {
+  const eventListener = sinon.spy();
+  let clock;
+
+  function testGestureIsFieldClick(block, isFieldClick, eventListener) {
     const field = block.getField('NAME');
     const eventTarget = field.getClickTarget_();
     assert.exists(eventTarget, 'Precondition: missing click target for field');
 
-    eventsFireStub.resetHistory();
+    eventListener.resetHistory();
     dispatchPointerEvent(eventTarget, 'pointerdown');
 
     const fieldWorkspace = field.sourceBlock_.workspace;
@@ -34,17 +38,17 @@ suite('Gesture', function () {
 
     dispatchPointerEvent(eventTarget, 'pointerup');
     dispatchPointerEvent(eventTarget, 'click');
-
+    clock.runAll();
     sinon.assert.called(isFieldClickSpy);
     assert.isTrue(isFieldClickSpy.alwaysReturned(isFieldClick));
 
     assertEventFired(
-      eventsFireStub,
+      eventListener,
       Blockly.Events.Selected,
       {newElementId: block.id, type: EventType.SELECTED},
       fieldWorkspace.id,
     );
-    assertEventNotFired(eventsFireStub, Blockly.Events.Click, {
+    assertEventNotFired(eventListener, Blockly.Events.Click, {
       type: EventType.CLICK,
     });
   }
@@ -54,7 +58,7 @@ suite('Gesture', function () {
   }
 
   setup(function () {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     defineBasicBlockWithField();
     const toolbox = getProperSimpleJson();
     toolbox.contents.unshift({
@@ -65,9 +69,12 @@ suite('Gesture', function () {
       ...DEFAULT_INJECT_OPTIONS,
       toolbox,
     });
+    this.workspace.addChangeListener(eventListener);
   });
 
   teardown(function () {
+    this.workspace.removeChangeListener(eventListener);
+    eventListener.resetHistory();
     sharedTestTeardown.call(this);
   });
 
@@ -83,7 +90,7 @@ suite('Gesture', function () {
     block.initSvg();
     block.render();
 
-    testGestureIsFieldClick(block, true, this.eventsFireStub);
+    testGestureIsFieldClick(block, true, eventListener);
   });
 
   test('Field click - Auto close flyout', function () {
@@ -92,7 +99,12 @@ suite('Gesture', function () {
     flyout.autoClose = true;
 
     const block = getTopFlyoutBlock(flyout);
-    testGestureIsFieldClick(block, false, this.eventsFireStub);
+    this.workspace.getFlyout().getWorkspace().addChangeListener(eventListener);
+    testGestureIsFieldClick(block, false, eventListener);
+    this.workspace
+      .getFlyout()
+      .getWorkspace()
+      .removeChangeListener(eventListener);
   });
 
   test('Field click - Always open flyout', function () {
@@ -101,7 +113,12 @@ suite('Gesture', function () {
     flyout.autoClose = false;
 
     const block = getTopFlyoutBlock(flyout);
-    testGestureIsFieldClick(block, true, this.eventsFireStub);
+    this.workspace.getFlyout().getWorkspace().addChangeListener(eventListener);
+    testGestureIsFieldClick(block, true, eventListener);
+    this.workspace
+      .getFlyout()
+      .getWorkspace()
+      .removeChangeListener(eventListener);
   });
 
   test('Clicking on shadow block does not select it', function () {
@@ -113,15 +130,16 @@ suite('Gesture', function () {
     const block = this.workspace.getBlocksByType('logic_compare')[0];
     const shadowBlock = block.getInput('A').connection.targetBlock();
 
-    this.eventsFireStub.resetHistory();
+    eventListener.resetHistory();
     const eventTarget = shadowBlock.getSvgRoot();
     dispatchPointerEvent(eventTarget, 'pointerdown');
     dispatchPointerEvent(eventTarget, 'pointerup');
     dispatchPointerEvent(eventTarget, 'click');
+    clock.runAll();
 
     // The shadow block should not be selected, even though it was clicked.
     assertEventNotFired(
-      this.eventsFireStub,
+      eventListener,
       Blockly.Events.Selected,
       {newElementId: shadowBlock.id, type: EventType.SELECTED},
       this.workspace.id,
@@ -129,7 +147,7 @@ suite('Gesture', function () {
 
     // Its parent block should be selected, however.
     assertEventFired(
-      this.eventsFireStub,
+      eventListener,
       Blockly.Events.Selected,
       {newElementId: block.id, type: EventType.SELECTED},
       this.workspace.id,

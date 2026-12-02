@@ -6,7 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
-import type sinon from 'sinon';
+import sinon from 'sinon';
 import {assertEventFired, assertEventNotFired} from './test_helpers/events.js';
 import {
   DEFAULT_INJECT_OPTIONS,
@@ -17,16 +17,20 @@ import {simulateClick} from './test_helpers/user_input.ts';
 
 suite('Zoom Controls', function () {
   let workspace: Blockly.WorkspaceSvg;
-  let eventsFireStub: sinon.SinonStub;
+  const eventListener = sinon.spy();
+  let clock: sinon.SinonFakeTimers;
 
   setup(function (this: Mocha.Context) {
-    ({eventsFireStub} = sharedTestSetup.call(this));
+    ({clock} = sharedTestSetup.call(this));
     workspace = Blockly.inject('blocklyDiv', {
       ...DEFAULT_INJECT_OPTIONS,
       'zoom': {'controls': true},
     });
+    workspace.addChangeListener(eventListener);
   });
   teardown(function (this: Mocha.Context) {
+    workspace.removeChangeListener(eventListener);
+    eventListener.resetHistory();
     sharedTestTeardown.call(this, workspace);
   });
 
@@ -35,15 +39,15 @@ suite('Zoom Controls', function () {
       const control = workspace.getSvgGroup().querySelector('.blocklyZoomIn');
       assert.isNotNull(control);
       simulateClick(control);
-
+      clock.runAll();
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.Click,
         {targetType: 'zoom_controls', type: Blockly.Events.CLICK},
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventsFireStub, Blockly.Events.Click, {
+      assertEventNotFired(eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });
@@ -53,15 +57,15 @@ suite('Zoom Controls', function () {
       const control = workspace.getSvgGroup().querySelector('.blocklyZoomOut');
       assert.isNotNull(control);
       simulateClick(control);
-
+      clock.runAll();
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.Click,
         {targetType: 'zoom_controls', type: Blockly.Events.CLICK},
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventsFireStub, Blockly.Events.Click, {
+      assertEventNotFired(eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });
@@ -73,15 +77,15 @@ suite('Zoom Controls', function () {
         .querySelector('.blocklyZoomReset');
       assert.isNotNull(control);
       simulateClick(control);
-
+      clock.runAll();
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.Click,
         {targetType: 'zoom_controls', type: Blockly.Events.CLICK},
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventsFireStub, Blockly.Events.Click, {
+      assertEventNotFired(eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });

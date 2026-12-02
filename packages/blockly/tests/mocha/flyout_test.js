@@ -19,7 +19,7 @@ import {
 
 suite('Flyout', function () {
   setup(function () {
-    this.clock = sharedTestSetup.call(this, {fireEventsNow: false}).clock;
+    this.clock = sharedTestSetup.call(this).clock;
     Blockly.defineBlocksWithJsonArray([
       {
         'type': 'basic_block',

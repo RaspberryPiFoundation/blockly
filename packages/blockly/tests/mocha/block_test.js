@@ -27,7 +27,7 @@ import {
 
 suite('Blocks', function () {
   setup(function () {
-    this.clock = sharedTestSetup.call(this, {fireEventsNow: false}).clock;
+    this.clock = sharedTestSetup.call(this).clock;
     this.workspace = new Blockly.Workspace();
     Blockly.defineBlocksWithJsonArray([
       {
@@ -1360,40 +1360,45 @@ suite('Blocks', function () {
         const event = calls[calls.length - 1].args[0];
         assert.notEqual(event.type, EventType.BLOCK_CHANGE);
       }
-      setup(function () {
-        this.eventsFireSpy = sinon.spy(eventUtils.TEST_ONLY, 'fireInternal');
-      });
-      teardown(function () {
-        this.eventsFireSpy.restore();
-      });
+
+      const eventListener = sinon.spy();
+
       suite('Headless', function () {
         setup(function () {
           this.block = Blockly.Xml.domToBlock(
             Blockly.utils.xml.textToDom('<block type="empty_block"/>'),
             this.workspace,
           );
+          this.workspace.addChangeListener(eventListener);
+        });
+        teardown(function () {
+          this.workspace.removeChangeListener(eventListener);
         });
         test('Text', function () {
           this.block.setCommentText('test text');
           assert.equal(this.block.getCommentText(), 'test text');
-          assertCommentEvent(this.eventsFireSpy, null, 'test text');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, null, 'test text');
         });
         test('Text Empty', function () {
           this.block.setCommentText('');
           assert.equal(this.block.getCommentText(), '');
-          assertCommentEvent(this.eventsFireSpy, null, '');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, null, '');
         });
         test('Text Null', function () {
           this.block.setCommentText(null);
           assert.isNull(this.block.getCommentText());
-          assertNoCommentEvent(this.eventsFireSpy);
+          this.clock.runAll();
+          assertNoCommentEvent(eventListener);
         });
         test('Text -> Null', function () {
           this.block.setCommentText('first text');
-
+          this.clock.runAll();
           this.block.setCommentText(null);
           assert.isNull(this.block.getCommentText());
-          assertCommentEvent(this.eventsFireSpy, 'first text', null);
+          this.clock.runAll();
+          assertCommentEvent(eventListener, 'first text', null);
         });
       });
       suite('Rendered', function () {
@@ -1407,40 +1412,47 @@ suite('Blocks', function () {
             Blockly.utils.xml.textToDom('<block type="empty_block"/>'),
             this.workspace,
           );
+          this.workspace.addChangeListener(eventListener);
         });
         teardown(function () {
+          this.workspace.removeChangeListener(eventListener);
           workspaceTeardown.call(this, this.workspace);
         });
         test('Text', function () {
           this.block.setCommentText('test text');
           assert.equal(this.block.getCommentText(), 'test text');
-          assertCommentEvent(this.eventsFireSpy, null, 'test text');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, null, 'test text');
         });
         test('Text Empty', function () {
           this.block.setCommentText('');
           assert.equal(this.block.getCommentText(), '');
-          assertCommentEvent(this.eventsFireSpy, null, '');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, null, '');
         });
         test('Text Null', function () {
           this.block.setCommentText(null);
           assert.isNull(this.block.getCommentText());
-          assertNoCommentEvent(this.eventsFireSpy);
+          this.clock.runAll();
+          assertNoCommentEvent(eventListener);
         });
         test('Text -> Null', function () {
           this.block.setCommentText('first text');
-
+          this.clock.runAll();
           this.block.setCommentText(null);
           assert.isNull(this.block.getCommentText());
-          assertCommentEvent(this.eventsFireSpy, 'first text', null);
+          this.clock.runAll();
+          assertCommentEvent(eventListener, 'first text', null);
         });
         test('Set While Visible - Editable', function () {
           this.block.setCommentText('test1');
           const icon = this.block.getIcon(Blockly.icons.CommentIcon.TYPE);
           icon.setBubbleVisible(true);
-
+          this.clock.runAll();
           this.block.setCommentText('test2');
           assert.equal(this.block.getCommentText(), 'test2');
-          assertCommentEvent(this.eventsFireSpy, 'test1', 'test2');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, 'test1', 'test2');
         });
         test('Set While Visible - NonEditable', function () {
           this.block.setCommentText('test1');
@@ -1448,10 +1460,11 @@ suite('Blocks', function () {
           sinon.stub(this.block, 'isEditable').returns(false);
           const icon = this.block.getIcon(Blockly.icons.CommentIcon.TYPE);
           icon.setBubbleVisible(true);
-
+          this.clock.runAll();
           this.block.setCommentText('test2');
           assert.equal(this.block.getCommentText(), 'test2');
-          assertCommentEvent(this.eventsFireSpy, 'test1', 'test2');
+          this.clock.runAll();
+          assertCommentEvent(eventListener, 'test1', 'test2');
         });
       });
     });
@@ -2762,7 +2775,12 @@ suite('Blocks', function () {
       teardown(function () {
         workspaceTeardown.call(this, this.workspace);
         // Clear all registered themes.
-        Blockly.registry.TEST_ONLY.typeMap['theme'] = {};
+        const themes = Object.keys(
+          Blockly.registry.getAllItems(Blockly.registry.Type.THEME),
+        );
+        for (const theme of themes) {
+          Blockly.registry.unregister(Blockly.registry.Type.THEME, theme);
+        }
       });
       test('Set colour hue', function () {
         this.block.setColour('20');

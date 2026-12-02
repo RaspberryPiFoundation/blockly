@@ -165,7 +165,7 @@ suite('Text join block', function () {
   const testCases = [
     {
       title: 'empty XML',
-      xml: '<block type="dynamic_text_join"/>',
+      xml: '<block type="dynamic_text_join" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
         'type="dynamic_text_join" id="1">\n' +

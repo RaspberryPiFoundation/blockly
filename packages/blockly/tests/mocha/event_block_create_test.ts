@@ -6,7 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
-import type sinon from 'sinon';
+import sinon from 'sinon';
 import {defineRowBlock} from './test_helpers/block_definitions.ts';
 import {assertEventFired} from './test_helpers/events.js';
 import {
@@ -16,10 +16,10 @@ import {
 
 suite('Block Create Event', function () {
   let workspace: Blockly.Workspace;
-  let eventsFireStub: sinon.SinonStub;
+  let clock: sinon.SinonFakeTimers;
 
   setup(function (this: Mocha.Context) {
-    ({eventsFireStub} = sharedTestSetup.call(this));
+    ({clock} = sharedTestSetup.call(this));
     defineRowBlock();
     workspace = new Blockly.Workspace();
   });
@@ -29,6 +29,8 @@ suite('Block Create Event', function () {
   });
 
   test('Create shadow on disconnect', function () {
+    const eventListener = sinon.spy();
+    workspace.addChangeListener(eventListener);
     Blockly.Events.disable();
     const block = Blockly.serialization.blocks.append(
       {
@@ -49,13 +51,15 @@ suite('Block Create Event', function () {
     );
     Blockly.Events.enable();
     block.getInput('INPUT')?.connection?.disconnect();
+    clock.runAll();
     assertEventFired(
-      eventsFireStub,
+      eventListener,
       Blockly.Events.BlockCreate,
       {'recordUndo': false, 'type': Blockly.Events.BLOCK_CREATE},
       workspace.id,
       'shadowId',
     );
+    workspace.removeChangeListener(eventListener);
   });
 
   test('Does not create extra shadow blocks', function () {
