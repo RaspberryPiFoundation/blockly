@@ -817,11 +817,22 @@ export class Block {
   }
 
   /**
-   * Set whether this block is deletable or not.
+   * Sets whether this block is deletable, and fires a BlockChange event so
+   * that the change can be undone.
    *
    * @param deletable True if deletable.
    */
   setDeletable(deletable: boolean) {
+    if (this.deletable === deletable) return;
+    eventUtils.fire(
+      new (eventUtils.get(EventType.BLOCK_CHANGE))(
+        this,
+        'deletable',
+        null,
+        this.deletable,
+        deletable,
+      ),
+    );
     this.deletable = deletable;
   }
 
@@ -852,11 +863,22 @@ export class Block {
   }
 
   /**
-   * Set whether this block is movable or not.
+   * Sets whether this block is movable, and fires a BlockChange event so that
+   * the change can be undone.
    *
    * @param movable True if movable.
    */
   setMovable(movable: boolean) {
+    if (this.movable === movable) return;
+    eventUtils.fire(
+      new (eventUtils.get(EventType.BLOCK_CHANGE))(
+        this,
+        'movable',
+        null,
+        this.movable,
+        movable,
+      ),
+    );
     this.movable = movable;
   }
 
@@ -940,11 +962,22 @@ export class Block {
   }
 
   /**
-   * Set whether this block is editable or not.
+   * Sets whether this block is editable, and fires a BlockChange event so
+   * that the change can be undone.
    *
    * @param editable True if editable.
    */
   setEditable(editable: boolean) {
+    if (this.editable === editable) return;
+    eventUtils.fire(
+      new (eventUtils.get(EventType.BLOCK_CHANGE))(
+        this,
+        'editable',
+        null,
+        this.editable,
+        editable,
+      ),
+    );
     this.editable = editable;
     for (const field of this.getFields()) {
       field.updateEditable();

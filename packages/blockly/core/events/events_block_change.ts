@@ -33,7 +33,7 @@ export class BlockChange extends BlockBase {
   override type = EventType.BLOCK_CHANGE;
   /**
    * The element that changed; one of 'field', 'comment', 'collapsed',
-   * 'disabled', 'inline', or 'mutation'
+   * 'disabled', 'inline', 'mutation', 'deletable', 'editable', or 'movable'
    */
   element?: string;
 
@@ -222,6 +222,15 @@ export class BlockChange extends BlockBase {
         );
         break;
       }
+      case 'deletable':
+        block.setDeletable(!!value);
+        break;
+      case 'editable':
+        block.setEditable(!!value);
+        break;
+      case 'movable':
+        block.setMovable(!!value);
+        break;
       default:
         console.warn('Unknown change type: ' + this.element);
     }
