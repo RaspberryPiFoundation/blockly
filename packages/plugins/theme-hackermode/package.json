@@ -8,7 +8,8 @@
     "clean": "blockly-scripts clean",
     "predeploy": "blockly-scripts predeploy",
     "start": "blockly-scripts start",
-    "test": "blockly-scripts test"
+    "test": "blockly-scripts test",
+    "test-mocha-interactive": "blockly-scripts test-mocha-interactive"
   },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
