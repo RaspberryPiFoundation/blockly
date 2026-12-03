@@ -5,10 +5,12 @@
     <title>Mocha Tests for Blockly Plugins</title>
     <link rel="stylesheet" href="mocha-bundle.css" />
     <style>
+      /* Invisible but still focusable, unlike visibility: hidden. */
       #blocklyDiv {
         height: 1000px;
+        opacity: 0;
+        pointer-events: none;
         position: fixed;
-        visibility: hidden;
         width: 1000px;
       }
     </style>

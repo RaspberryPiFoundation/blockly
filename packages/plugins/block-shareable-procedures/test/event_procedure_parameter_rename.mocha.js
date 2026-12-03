@@ -24,6 +24,8 @@ suite('Procedure Parameter Rename Event', function () {
   });
 
   teardown(function () {
+    this.workspace.dispose();
+    this.clock.runAll();
     this.sandbox.restore();
   });
 

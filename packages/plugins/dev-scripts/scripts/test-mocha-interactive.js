@@ -15,6 +15,7 @@ import {resolve} from 'node:path';
 import {styleText} from 'node:util';
 
 import {context} from 'esbuild';
+import open from 'open';
 import {prepareMochaBundle} from '../config/prepare_mocha_bundle.js';
 
 const appDirectory = await realpath(process.cwd());
@@ -36,6 +37,24 @@ if (!tests.length) {
   process.exit(0);
 }
 
+/**
+ * An esbuild plugin that replaces Node's fs with an empty module. Some tests
+ * read golden files from disk; this lets them bundle for the browser, where
+ * they skip themselves because fs.readFileSync is missing.
+ */
+const emptyFsPlugin = {
+  name: 'empty-fs',
+  setup(build) {
+    build.onResolve({filter: /^(node:)?fs$/}, (args) => ({
+      path: args.path,
+      namespace: 'empty-fs',
+    }));
+    build.onLoad({filter: /.*/, namespace: 'empty-fs'}, () => ({
+      contents: 'export default {};',
+    }));
+  },
+};
+
 const ctx = await context({
   entryPoints: [entryPoint],
   bundle: true,
@@ -44,8 +63,15 @@ const ctx = await context({
   outfile: resolve(outDir, 'mocha-bundle.js'),
   // Read by @blockly/dev-tools; matches the webpack config's DefinePlugin.
   define: {'process.env.PACKAGE_NAME': JSON.stringify(packageJson.name)},
+  plugins: [emptyFsPlugin],
   logLevel: 'warning',
 });
 await ctx.watch();
-const {hosts, port} = await ctx.serve({servedir: outDir, host: '127.0.0.1'});
-console.log(`Serving tests at http://${hosts[0]}:${port}/`);
+const {port} = await ctx.serve({servedir: outDir, host: 'localhost'});
+const url = `http://localhost:${port}/`;
+console.log(`Serving tests at ${url}`);
+
+// If the --no-open option was passed in, respect it.
+if (!process.argv.slice(2).includes('--no-open')) {
+  await open(url);
+}

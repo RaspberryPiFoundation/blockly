@@ -56,6 +56,10 @@ function checkResult(suffix, generated) {
 
 suite('Multiline Text Block Generators', function () {
   suiteSetup(function () {
+    // The golden files are read from disk, which the browser runner can't do.
+    if (typeof fs.readFileSync !== 'function') {
+      this.skip();
+    }
     Blockly.setLocale(en);
     installAllBlocks({
       javascript: javascriptGenerator,
