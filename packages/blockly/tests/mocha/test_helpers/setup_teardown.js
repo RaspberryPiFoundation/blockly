@@ -179,6 +179,8 @@ export function sharedTestSetup(options = {}) {
  * workspace, and resets global variables. Should be called in the teardown of
  * the same suite that called sharedTestSetup, using
  * sharedTestTeardown.call(this, workspace).
+ * Fails an otherwise passing test that leaves an event group open, events
+ * disabled, or undo recording off.
  * @this {Mocha.Context}
  * @param {?import('#core/blockly.js').Workspace} [workspace] The workspace to
  *     dispose, defaulting to whatever is on the Mocha context. Should be
@@ -200,6 +202,7 @@ export function sharedTestTeardown(workspace = this.workspace) {
   }
   this.globalDocumentEventListeners = [];
 
+  let leakedEventState = [];
   try {
     if (workspace) {
       workspaceTeardown.call(this, workspace);
@@ -210,6 +213,13 @@ export function sharedTestTeardown(workspace = this.workspace) {
   } catch (e) {
     console.error(testRef.fullTitle() + '\n', e);
   } finally {
+    // Checked after disposing the workspace, which closes any field editor or
+    // keyboard move that the test left open.
+    leakedEventState = [
+      eventUtils.getGroup() && 'an event group open',
+      !eventUtils.isEnabled() && 'events disabled',
+      !eventUtils.getRecordUndo() && 'undo recording off',
+    ].filter(Boolean);
     // Clear Blockly.Event state.
     eventUtils.setGroup(false);
     while (!eventUtils.isEnabled()) {
@@ -253,6 +263,16 @@ export function sharedTestTeardown(workspace = this.workspace) {
     Blockly.WidgetDiv.testOnly_setDiv(null);
 
     FocusManager.getFocusManager = this.oldGetFocusManager;
+  }
+
+  // Throwing here would make Mocha skip the rest of the suite.
+  if (leakedEventState.length && testRef.state === 'passed') {
+    this.test.error(
+      new Error(
+        `"${testRef.fullTitle()}" left ${leakedEventState.join(' and ')}. ` +
+          'Restore Blockly.Events state before the test ends.',
+      ),
+    );
   }
 }
 

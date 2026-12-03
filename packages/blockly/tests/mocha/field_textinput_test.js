@@ -241,6 +241,7 @@ suite('Text Input Fields', function () {
         };
       });
       teardown(function () {
+        Blockly.WidgetDiv.hide();
         if (this.stub) {
           this.stub.restore();
         }
