@@ -86,6 +86,7 @@ suite('JSO Deserialization', function () {
         };
         Blockly.Events.setGroup('my group');
         Blockly.serialization.workspaces.load(state, this.workspace);
+        Blockly.Events.setGroup(false);
         assertEventFired(
           this.eventsFireStub,
           Blockly.Events.FinishedLoading,
@@ -187,6 +188,7 @@ suite('JSO Deserialization', function () {
         };
         Blockly.Events.setGroup('my group');
         Blockly.serialization.workspaces.load(state, this.workspace);
+        Blockly.Events.setGroup(false);
         assertEventFired(
           this.eventsFireStub,
           Blockly.Events.VarCreate,
@@ -332,6 +334,7 @@ suite('JSO Deserialization', function () {
           };
           Blockly.Events.setGroup('my group');
           Blockly.serialization.workspaces.load(state, this.workspace);
+          Blockly.Events.setGroup(false);
           assertEventFired(
             this.eventsFireStub,
             Blockly.Events.BlockCreate,
@@ -450,6 +453,7 @@ suite('JSO Deserialization', function () {
           };
           Blockly.Events.setGroup('my group');
           Blockly.serialization.blocks.append(state, this.workspace);
+          Blockly.Events.setGroup(false);
           assertEventFired(
             this.eventsFireStub,
             Blockly.Events.BlockCreate,

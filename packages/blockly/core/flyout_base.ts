@@ -611,27 +611,30 @@ export abstract class Flyout
     }
     this.workspace_.setResizesEnabled(false);
     eventUtils.setRecordUndo(false);
-    this.hide();
-    this.clearOldBlocks();
+    try {
+      this.hide();
+      this.clearOldBlocks();
 
-    // Handle dynamic categories, represented by a name instead of a list.
-    if (typeof flyoutDef === 'string') {
-      flyoutDef = this.getDynamicCategoryContents(flyoutDef);
+      // Handle dynamic categories, represented by a name instead of a list.
+      if (typeof flyoutDef === 'string') {
+        flyoutDef = this.getDynamicCategoryContents(flyoutDef);
+      }
+      this.setVisible(true);
+
+      // Parse the Array, Node or NodeList into a a list of flyout items.
+      const parsedContent = toolbox.convertFlyoutDefToJsonArray(flyoutDef);
+      const flyoutInfo = this.createFlyoutInfo(parsedContent);
+
+      renderManagement.triggerQueuedRenders(this.workspace_);
+
+      this.setContents(flyoutInfo);
+
+      this.reflow();
+      this.updateAriaContext();
+    } finally {
+      eventUtils.setRecordUndo(true);
+      this.workspace_.setResizesEnabled(true);
     }
-    this.setVisible(true);
-
-    // Parse the Array, Node or NodeList into a a list of flyout items.
-    const parsedContent = toolbox.convertFlyoutDefToJsonArray(flyoutDef);
-    const flyoutInfo = this.createFlyoutInfo(parsedContent);
-
-    renderManagement.triggerQueuedRenders(this.workspace_);
-
-    this.setContents(flyoutInfo);
-
-    this.reflow();
-    this.updateAriaContext();
-    eventUtils.setRecordUndo(true);
-    this.workspace_.setResizesEnabled(true);
 
     // Listen for block change events, and reflow the flyout in response. This
     // accommodates e.g. resizing a non-autoclosing flyout in response to the

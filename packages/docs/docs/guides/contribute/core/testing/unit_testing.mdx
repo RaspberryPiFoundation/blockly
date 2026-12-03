@@ -75,6 +75,10 @@ immediately (will stub by default).
 - Cleans up all block types added though `defineBlocksWithJsonArray` and
   `addBlockTypeToCleanup`.
 - Cleans up all messages added though `addMessageToCleanup`.
+- Fails an otherwise passing test that leaves an event group open
+  (`Blockly.Events.setGroup`), events disabled (`Blockly.Events.disable`), or
+  undo recording off (`Blockly.Events.setRecordUndo`). Tests that change this
+  state must restore it before they end.
 
 #### Test Requirements
 

@@ -177,6 +177,7 @@ suite('Render Management', function () {
       Blockly.Events.setRecordUndo(false);
 
       Blockly.renderManagement.triggerQueuedRenders();
+      Blockly.Events.setRecordUndo(true);
 
       assert.isTrue(
         this.workspace.getUndoStack().some((item) => {
@@ -197,6 +198,7 @@ suite('Render Management', function () {
       Blockly.Events.setRecordUndo(false);
 
       Blockly.renderManagement.triggerQueuedRenders();
+      Blockly.Events.setRecordUndo(true);
 
       assert.isTrue(
         this.workspace.getUndoStack().some((item) => {
