@@ -330,7 +330,7 @@ export class FieldColourHsvSliders extends FieldColour {
     container.classList.add('fieldColourSliderContainer');
 
     this.hueReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Hue',
+      Blockly.Msg['FIELD_COLOUR_HSV_HUE_LABEL'],
       container,
     );
     this.hueSlider = this.createSliderInContainer(
@@ -341,10 +341,10 @@ export class FieldColourHsvSliders extends FieldColour {
     Blockly.utils.aria.setState(
       this.hueSlider,
       Blockly.utils.aria.State.LABEL,
-      'Hue',
+      Blockly.Msg['FIELD_COLOUR_HSV_HUE_LABEL'],
     );
     this.saturationReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Saturation',
+      Blockly.Msg['FIELD_COLOUR_HSV_SATURATION_LABEL'],
       container,
     );
     this.saturationSlider = this.createSliderInContainer(
@@ -355,10 +355,10 @@ export class FieldColourHsvSliders extends FieldColour {
     Blockly.utils.aria.setState(
       this.saturationSlider,
       Blockly.utils.aria.State.LABEL,
-      'Saturation',
+      Blockly.Msg['FIELD_COLOUR_HSV_SATURATION_LABEL'],
     );
     this.brightnessReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Brightness',
+      Blockly.Msg['FIELD_COLOUR_HSV_BRIGHTNESS_LABEL'],
       container,
     );
     this.brightnessSlider = this.createSliderInContainer(
@@ -369,7 +369,7 @@ export class FieldColourHsvSliders extends FieldColour {
     Blockly.utils.aria.setState(
       this.brightnessSlider,
       Blockly.utils.aria.State.LABEL,
-      'Brightness',
+      Blockly.Msg['FIELD_COLOUR_HSV_BRIGHTNESS_LABEL'],
     );
 
     this.hsvBoundEvents.push(
@@ -752,7 +752,7 @@ Blockly.Css.register(`
   bottom: 0;
 }
 .fieldColourEyedropper::before {
-  content: "Eyedropper";
+  content: "${Blockly.Msg['FIELD_COLOUR_HSV_EYEDROPPER_LABEL']}";
 }
 .fieldColourEyedropper::after {
   content: "";

@@ -2536,3 +2536,19 @@ Blockly.Msg.TOOLBOX_SEARCH_RESULT_COUNT_ONE = '1 matching block';
 /// Screen reader announcement of how many blocks a toolbox search matched.
 /// \n\nParameters:\n* %1 - a number of blocks, which may be zero or greater than one.
 Blockly.Msg.TOOLBOX_SEARCH_RESULT_COUNT = '%1 matching blocks';
+/** @type {string} */
+/// Label for the slider that controls the hue of the colour in the HSV
+/// colour picker field.
+Blockly.Msg.FIELD_COLOUR_HSV_HUE_LABEL = 'Hue';
+/** @type {string} */
+/// Label for the slider that controls the saturation of the colour in the HSV
+/// colour picker field.
+Blockly.Msg.FIELD_COLOUR_HSV_SATURATION_LABEL = 'Saturation';
+/** @type {string} */
+/// Label for the slider that controls the brightness of the colour in the HSV
+/// colour picker field.
+Blockly.Msg.FIELD_COLOUR_HSV_BRIGHTNESS_LABEL = 'Brightness';
+/** @type {string} */
+/// Label for the button on the HSV colour picker field that allows picking a
+/// colour from elsewhere on the screen.
+Blockly.Msg.FIELD_COLOUR_HSV_EYEDROPPER_LABEL = 'Eyedropper';
