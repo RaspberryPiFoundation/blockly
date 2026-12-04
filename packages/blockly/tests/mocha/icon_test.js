@@ -7,7 +7,7 @@
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {defineEmptyBlock} from './test_helpers/block_definitions.ts';
-import {MockIcon, MockSerializableIcon} from './test_helpers/icon_mocks.js';
+import {MockIcon, MockSerializableIcon} from './test_helpers/icon_mocks.ts';
 import {
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,

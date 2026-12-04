@@ -140,7 +140,10 @@ import {
 } from './interfaces/i_draggable.js';
 import {IDragger} from './interfaces/i_dragger.js';
 import {IFlyout} from './interfaces/i_flyout.js';
-import {IFocusableNode} from './interfaces/i_focusable_node.js';
+import {
+  IFocusableNode,
+  isFocusableNode,
+} from './interfaces/i_focusable_node.js';
 import {IFocusableTree} from './interfaces/i_focusable_tree.js';
 import {IHasBubble, hasBubble} from './interfaces/i_has_bubble.js';
 import {IIcon, isIcon} from './interfaces/i_icon.js';
@@ -631,6 +634,7 @@ export {
   isCopyable,
   isDeletable,
   isDraggable,
+  isFocusableNode,
   isIcon,
   isObservable,
   isPaster,
