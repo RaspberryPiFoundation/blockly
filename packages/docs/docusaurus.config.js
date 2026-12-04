@@ -23,13 +23,13 @@ const config = {
   organizationName: 'RaspberryPiFoundation',
   projectName: 'blockly',
 
-  onBrokenLinks: 'warn',
-  //onBrokenMarkdownLinks: 'warn',
+  onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
 
   markdown: {
     format: 'detect',
     hooks: {
-      onBrokenMarkdownLinks: 'warn',
+      onBrokenMarkdownLinks: 'throw',
     },
   },
 
