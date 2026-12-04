@@ -52,7 +52,7 @@ Run these from inside a plugin's directory:
 ```bash
 npm start        # webpack dev server serving test/index.html, with hot reload.
                  # The port is chosen automatically and printed on startup.
-npm test         # bundle test/*.mocha.js with webpack, then run them under Mocha
+npm test         # bundle test/*.mocha.js with esbuild, then run them under Mocha
 npm run build    # production webpack build into dist/
 npm run clean
 npm run lint
