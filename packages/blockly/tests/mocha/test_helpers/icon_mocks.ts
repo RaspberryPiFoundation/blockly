@@ -4,20 +4,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {isFocusableNode} from '#core/interfaces/i_focusable_node.js';
-import {hasBubble} from '#core/interfaces/i_has_bubble.js';
-import {isIcon} from '#core/interfaces/i_icon.js';
-import {isSerializable} from '#core/interfaces/i_serializable.js';
+import * as Blockly from '#core/blockly.js';
 
-export class MockFocusable {
-  getFocusableElement() {}
-  getFocusableTree() {}
+export class MockFocusable implements Blockly.IFocusableNode {
+  getFocusableElement(): SVGElement | HTMLElement {
+    throw new Error('Unsupported operation in mock.');
+  }
+  getFocusableTree(): Blockly.IFocusableTree {
+    throw new Error('Unsupported operation in mock.');
+  }
   onNodeFocus() {}
   onNodeBlur() {}
-  canBeFocused() {}
+  canBeFocused() {
+    return true;
+  }
 }
 
-if (!isFocusableNode(new MockFocusable())) {
+if (!Blockly.isFocusableNode(new MockFocusable())) {
   throw new TypeError('MockFocusable not an IFocuableNode');
 }
 
@@ -30,7 +33,9 @@ export class MockIcon extends MockFocusable {
 
   dispose() {}
 
-  getWeight() {}
+  getWeight() {
+    return 0;
+  }
 
   getSize() {
     return new Blockly.utils.Size(0, 0);
@@ -44,40 +49,23 @@ export class MockIcon extends MockFocusable {
 
   updateCollapsed() {}
 
-  isShownWhenCollapsed() {}
+  isShownWhenCollapsed() {
+    return true;
+  }
 
   setOffsetInBlock() {}
 
   onLocationChange() {}
 
   onClick() {}
-
-  getFocusableElement() {
-    throw new Error('Unsupported operation in mock.');
-  }
-
-  getFocusableTree() {
-    throw new Error('Unsupported operation in mock.');
-  }
-
-  onNodeFocus() {}
-
-  onNodeBlur() {}
-
-  canBeFocused() {
-    return false;
-  }
 }
 
-if (!isIcon(new MockIcon())) {
+if (!Blockly.isIcon(new MockIcon())) {
   throw new TypeError('MockIcon not an IIcon');
 }
 
 export class MockSerializableIcon extends MockIcon {
-  constructor() {
-    super();
-    this.state = '';
-  }
+  private state = '';
 
   getType() {
     return new Blockly.icons.IconType('serializable icon');
@@ -91,20 +79,17 @@ export class MockSerializableIcon extends MockIcon {
     return 'some state';
   }
 
-  loadState(state) {
+  loadState(state: string) {
     this.state = state;
   }
 }
 
-if (!isSerializable(new MockSerializableIcon())) {
+if (!Blockly.isSerializable(new MockSerializableIcon())) {
   throw new TypeError('MockSerializableIcon not an ISerializable');
 }
 
 export class MockBubbleIcon extends MockIcon {
-  constructor() {
-    super();
-    this.visible = false;
-  }
+  private visible = false;
 
   getType() {
     return new Blockly.icons.IconType('bubble icon');
@@ -116,7 +101,7 @@ export class MockBubbleIcon extends MockIcon {
     return this.visible;
   }
 
-  setBubbleVisible(visible) {
+  setBubbleVisible(visible: boolean) {
     this.visible = visible;
   }
 
@@ -125,6 +110,6 @@ export class MockBubbleIcon extends MockIcon {
   }
 }
 
-if (!hasBubble(new MockBubbleIcon())) {
+if (!Blockly.hasBubble(new MockBubbleIcon())) {
   throw new TypeError('MockBubbleIcon not an IHasBubble');
 }
