@@ -2078,7 +2078,7 @@ const runSerializerTestSuite = (serializer, deserializer, testSuite) => {
 
   suiteCall(testSuite.title, function () {
     setup(function () {
-      sharedTestSetup.call(this, {fireEventsNow: false});
+      sharedTestSetup.call(this);
       this.workspace = new Blockly.Workspace();
     });
 

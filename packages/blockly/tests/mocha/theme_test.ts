@@ -16,10 +16,9 @@ import {
 } from './test_helpers/setup_teardown.js';
 
 suite('Theme', function () {
-  let eventsFireStub: sinon.SinonStub;
-
+  let clock: sinon.SinonFakeTimers;
   setup(function (this: Mocha.Context) {
-    ({eventsFireStub} = sharedTestSetup.call(this));
+    ({clock} = sharedTestSetup.call(this));
   });
   teardown(function (this: Mocha.Context) {
     sharedTestTeardown.call(this);
@@ -148,6 +147,9 @@ suite('Theme', function () {
     );
     blockA.setStyle('styleOne');
 
+    const eventListener = sinon.spy();
+    workspace.addChangeListener(eventListener);
+
     workspace.setTheme(theme);
 
     // Checks that the theme was set correctly on Blockly namespace
@@ -158,14 +160,14 @@ suite('Theme', function () {
 
     // Checks that the toolbox refreshed method was called
     sinon.assert.calledOnce(refreshToolboxSelectionStub);
-
+    clock.runAll();
     assertEventFired(
-      eventsFireStub,
+      eventListener,
       Blockly.Events.ThemeChange,
       {themeName: 'themeName', type: Blockly.Events.THEME_CHANGE},
       workspace.id,
     );
-
+    workspace.removeChangeListener(eventListener);
     workspaceTeardown.call(this, workspace);
   });
 

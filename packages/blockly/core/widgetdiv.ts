@@ -98,17 +98,16 @@ export function createDom() {
     containerDiv.id = idGenerator.getNextUniqueId();
     containerDiv.className = containerClassName;
     containerDiv.tabIndex = -1;
+    browserEvents.conditionalBind(
+      containerDiv,
+      'keydown',
+      null,
+      (e: KeyboardEvent) => {
+        common.globalShortcutHandler(e);
+        e.stopPropagation();
+      },
+    );
   }
-
-  browserEvents.conditionalBind(
-    containerDiv,
-    'keydown',
-    null,
-    (e: KeyboardEvent) => {
-      common.globalShortcutHandler(e);
-      e.stopPropagation();
-    },
-  );
 
   container.appendChild(containerDiv);
 }

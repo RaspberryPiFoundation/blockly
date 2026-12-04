@@ -110,14 +110,6 @@ export const runSerializationTestSuite = (testCases) => {
       runTestCases(testCases, createSerializedDataToBlockTestCallback);
     });
     suite('xml round-trip', function () {
-      setup(function () {
-        sinon.stub(Blockly.utils.idGenerator.TEST_ONLY, 'genUid').returns('1');
-      });
-
-      teardown(function () {
-        sinon.restore();
-      });
-
       runTestCases(testCases, createRoundTripTestCallback);
     });
   });

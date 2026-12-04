@@ -396,14 +396,6 @@ suite('WidgetDiv', function () {
   });
 
   suite('hide()', function () {
-    test('initially keeps display empty', function () {
-      Blockly.WidgetDiv.hide();
-
-      // The display property starts as empty and stays that way until an owner is attached.
-      const widgetDivElem = Blockly.WidgetDiv.getDiv();
-      assert.strictEqual(widgetDivElem?.style.display, '');
-    });
-
     test('for showing div hides div', function () {
       const block = setUpBlockWithField();
       const field = Array.from(block.getFields())[0];

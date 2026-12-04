@@ -18,6 +18,7 @@ suite('DropDownDiv', function () {
   setup(function () {
     sharedTestSetup.call(this);
     Blockly.common.setParentContainer(document.firstElementChild);
+    Blockly.DropDownDiv.setBoundsElement(document.firstElementChild);
     this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
     this.setUpBlockWithField = function () {
       const blockJson = {
@@ -42,23 +43,34 @@ suite('DropDownDiv', function () {
   });
 
   suite('Positioning', function () {
+    let boundsElement;
+
+    function getMetrics() {
+      const ddd = document.querySelector('.blocklyDropDownDiv');
+      const transform = Blockly.utils.svgMath.getRelativeXY(ddd);
+      const arrow = document.querySelector('.blocklyDropDownArrow');
+      const initialY = Number.parseInt(ddd.style.top);
+      return {
+        finalY: initialY + transform.y,
+        initialY,
+        arrowVisible: arrow.style.display !== 'none',
+        arrowAtTop: arrow.style.transform.includes('45deg'),
+      };
+    }
+
     setup(function () {
-      this.boundsStub = sinon
-        .stub(Blockly.DropDownDiv.TEST_ONLY, 'getBoundsInfo')
-        .returns({
-          left: 0,
-          right: 100,
-          top: 0,
-          bottom: 100,
-          width: 100,
-          height: 100,
-        });
-      this.sizeStub = sinon
-        .stub(Blockly.utils.style.TEST_ONLY, 'getSizeInternal')
-        .returns({
-          width: 60,
-          height: 60,
-        });
+      boundsElement = document.createElement('div');
+      boundsElement.style.position = 'absolute';
+      boundsElement.style.width = '100px';
+      boundsElement.style.height = '100px';
+      boundsElement.style.right = '100px';
+      boundsElement.style.top = '0px';
+      boundsElement.style.left = '0px';
+      document.firstElementChild.appendChild(boundsElement);
+      Blockly.DropDownDiv.setBoundsElement(boundsElement);
+      const dropDownDiv = document.querySelector('.blocklyDropDownDiv');
+      dropDownDiv.style.width = '60px';
+      dropDownDiv.style.height = '60px';
       this.clientHeightStub = sinon
         .stub(document.documentElement, 'clientHeight')
         .get(function () {
@@ -70,13 +82,25 @@ suite('DropDownDiv', function () {
           return 0;
         });
     });
+
+    teardown(function () {
+      boundsElement.remove();
+      Blockly.DropDownDiv.setBoundsElement(null);
+    });
+
     test('Below, in Bounds', function () {
-      const metrics = Blockly.DropDownDiv.TEST_ONLY.getPositionMetrics(
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
         50,
         0,
         50,
         -10,
+        false,
       );
+      this.clock.runAll();
+      const metrics = getMetrics();
       // "Above" in value actually means below in render.
       assert.isAtLeast(metrics.initialY, 0);
       assert.isAbove(metrics.finalY, 0);
@@ -84,12 +108,18 @@ suite('DropDownDiv', function () {
       assert.isTrue(metrics.arrowAtTop);
     });
     test('Above, in Bounds', function () {
-      const metrics = Blockly.DropDownDiv.TEST_ONLY.getPositionMetrics(
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
         50,
         100,
         50,
         90,
+        false,
       );
+      this.clock.runAll();
+      const metrics = getMetrics();
       // "Below" in value actually means above in render.
       assert.isAtMost(metrics.initialY, 100);
       assert.isBelow(metrics.finalY, 100);
@@ -97,12 +127,18 @@ suite('DropDownDiv', function () {
       assert.isFalse(metrics.arrowAtTop);
     });
     test('Below, out of Bounds', function () {
-      const metrics = Blockly.DropDownDiv.TEST_ONLY.getPositionMetrics(
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
         50,
         60,
         50,
         50,
+        false,
       );
+      this.clock.runAll();
+      const metrics = getMetrics();
       // "Above" in value actually means below in render.
       assert.isAtLeast(metrics.initialY, 60);
       assert.isAbove(metrics.finalY, 60);
@@ -110,12 +146,18 @@ suite('DropDownDiv', function () {
       assert.isTrue(metrics.arrowAtTop);
     });
     test('Above, in Bounds', function () {
-      const metrics = Blockly.DropDownDiv.TEST_ONLY.getPositionMetrics(
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
         50,
         100,
         50,
         90,
+        false,
       );
+      this.clock.runAll();
+      const metrics = getMetrics();
       // "Below" in value actually means above in render.
       assert.isAtMost(metrics.initialY, 100);
       assert.isBelow(metrics.finalY, 100);
@@ -126,43 +168,48 @@ suite('DropDownDiv', function () {
       this.clientHeightStub.get(function () {
         return 100;
       });
-      const metrics = Blockly.DropDownDiv.TEST_ONLY.getPositionMetrics(
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
         50,
         60,
         50,
         50,
+        false,
       );
+      this.clock.runAll();
+      const metrics = getMetrics();
       // "Above" in value actually means below in render.
       assert.equal(metrics.initialY, 0);
       assert.equal(metrics.finalY, 0);
       assert.isFalse(metrics.arrowVisible);
-      assert.isNotOk(metrics.arrowAtTop);
+      assert.isFalse(metrics.arrowAtTop);
     });
   });
 
   suite('Keyboard Shortcuts', function () {
     setup(function () {
-      this.boundsStub = sinon
-        .stub(Blockly.DropDownDiv.TEST_ONLY, 'getBoundsInfo')
-        .returns({
-          left: 0,
-          right: 100,
-          top: 0,
-          bottom: 100,
-          width: 100,
-          height: 100,
-        });
       this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
     });
     teardown(function () {
-      this.boundsStub.restore();
       workspaceTeardown.call(this, this.workspace);
     });
     test('Escape dismisses DropDownDiv', function () {
       let hidden = false;
-      Blockly.DropDownDiv.show(this, false, 0, 0, 0, 0, false, () => {
-        hidden = true;
-      });
+      const block = this.setUpBlockWithField();
+      Blockly.DropDownDiv.show(
+        block.getField('TEXT'),
+        false,
+        0,
+        0,
+        0,
+        0,
+        false,
+        () => {
+          hidden = true;
+        },
+      );
       assert.isFalse(hidden);
       Blockly.DropDownDiv.getContentDiv().dispatchEvent(
         new KeyboardEvent('keydown', {

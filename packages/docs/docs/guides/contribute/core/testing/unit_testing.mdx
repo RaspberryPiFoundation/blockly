@@ -57,11 +57,6 @@ section).
   accessible:
   - `this.clock` (but should not be restored else it will cause issues in
     `sharedTestTeardown`)
-  - `this.eventsFireStub`
-  - `this.sharedCleanup` (to be used with `addMessageToCleanup` and
-    `addBlockTypeToCleanup`) (NOTE: you don't need to use
-    `addBlockTypeToCleanup` if you defined the block using
-    `defineBlocksWithJsonArray`)
 
 The function has one optional `options` parameter to configure setup. Currently,
 it's only used to determine whether to stub `Blockly.Events.fire` to fire
@@ -75,6 +70,8 @@ immediately (will stub by default).
 - Cleans up all block types added though `defineBlocksWithJsonArray` and
   `addBlockTypeToCleanup`.
 - Cleans up all messages added though `addMessageToCleanup`.
+- Cleans up all block types added inside of tests.
+- Cleans up all messages added inside of tests.
 - Fails an otherwise passing test that leaves an event group open
   (`Blockly.Events.setGroup`), events disabled (`Blockly.Events.disable`), or
   undo recording off (`Blockly.Events.setRecordUndo`). Tests that change this

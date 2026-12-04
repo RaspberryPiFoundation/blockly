@@ -245,6 +245,7 @@ suite('Keyboard-driven movement', function () {
       // Navigate to block to be moved and initiate move.
       const block = this.workspace.getBlockById(mover);
       Blockly.getFocusManager().focusNode(block);
+      this.clock.runAll();
       const initialInfo = await getFocusedNeighbourInfo();
       startMove(this.workspace);
       // Press specified key multiple times, checking connection candidates.
@@ -257,6 +258,7 @@ suite('Keyboard-driven movement', function () {
 
       // Finish move and check final location of moved block.
       endMove(this.workspace);
+      this.clock.runAll();
       const finalInfo = await getFocusedNeighbourInfo();
       assert.deepEqual(initialInfo, finalInfo);
     };
@@ -1431,6 +1433,11 @@ suite('Keyboard-driven movement', function () {
         const loop = this.workspace.newBlock('controls_repeat_ext');
         loop.initSvg();
         loop.render();
+        // Place the draw block below and to the right of the loop, so that the
+        // closest connection to it is the loop's statement input.
+        loop.moveTo(new Blockly.utils.Coordinate(0, 0));
+        this.block1.moveTo(new Blockly.utils.Coordinate(70, 70));
+        this.clock.runAll();
 
         Blockly.getFocusManager().focusNode(loop);
         startMove(this.workspace);
@@ -1631,6 +1638,7 @@ suite('Keyboard-driven movement', function () {
         boolean.initSvg();
         boolean.render();
         this.workspace.cleanUp();
+        this.clock.runAll();
 
         Blockly.getFocusManager().focusNode(boolean);
         startMove(this.workspace);
@@ -1741,7 +1749,9 @@ suite('Keyboard-driven movement', function () {
       const commentBlock = this.workspace.newBlock('logic_compare');
       commentBlock.setCommentText('Hello world');
       const icon = commentBlock.getIcon(Blockly.icons.IconType.COMMENT);
-      await icon.setBubbleVisible(true);
+      const visible = icon.setBubbleVisible(true);
+      this.clock.runAll();
+      await visible;
       this.element = icon.getBubble();
     });
 
