@@ -19,7 +19,7 @@ suite('fieldDependentDropdown', function () {
     this.workspace.dispose();
     // Finish any remaining queued events then dispose the sinon environment.
     this.clock.runAll();
-    this.clock.restore();
+    sinon.restore();
   });
 
   test('Changing a parent value changes the child options', function () {

@@ -22,6 +22,7 @@ const availableScripts = [
   'predeploy',
   'test',
   'auditFix',
+  'test-mocha-interactive',
 ];
 
 const script = args[0];

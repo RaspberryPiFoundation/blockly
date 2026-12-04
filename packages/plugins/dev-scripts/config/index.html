@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mocha Tests for Blockly Plugins</title>
+    <link rel="stylesheet" href="mocha-bundle.css" />
+    <style>
+      /* Invisible but still focusable, unlike visibility: hidden. */
+      #blocklyDiv {
+        height: 1000px;
+        opacity: 0;
+        pointer-events: none;
+        position: fixed;
+        width: 1000px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="blocklyDiv"></div>
+    <div id="mocha"></div>
+    <script src="mocha.js"></script>
+    <script src="mocha-bundle.js"></script>
+    <script>
+      // Mocha displays a stacktrace, but it points to the bundle. Log errors
+      // to the console since devtools automatically applies sourcemaps to the
+      // logged error, pointing to the problematic line in the actual test file.
+      mocha.run().on('fail', (test, err) => {
+        console.error(`FAIL: ${test.fullTitle()}`, err);
+      });
+    </script>
+    <script>
+      // Hot reload with a 1 second debounce.
+      let pending;
+      new EventSource('/esbuild').addEventListener('change', (event) => {
+        const {updated} = JSON.parse(event.data);
+        // Ignore sourcemap changes.
+        if (!updated.some((path) => path.endsWith('.js'))) return;
+        clearTimeout(pending);
+        pending = setTimeout(() => location.reload(), 1000);
+      });
+    </script>
+  </body>
+</html>

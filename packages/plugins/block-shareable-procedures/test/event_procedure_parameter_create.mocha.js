@@ -25,6 +25,8 @@ suite('Procedure Parameter Create Event', function () {
   });
 
   teardown(function () {
+    this.workspace.dispose();
+    this.clock.runAll();
     this.sandbox.restore();
   });
 
@@ -308,6 +310,7 @@ suite('Procedure Parameter Create Event', function () {
         this.procedureMap.add(proc);
         proc.deleteParameter(0);
 
+        this.clock.runAll();
         this.eventSpy.resetHistory();
         event.run(/* forward= */ false);
         this.clock.runAll();

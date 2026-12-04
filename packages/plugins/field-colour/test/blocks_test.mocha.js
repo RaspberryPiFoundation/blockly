@@ -186,6 +186,10 @@ function checkResult(suffix, generated) {
 
 suite('Colour Block Generators', function () {
   suiteSetup(function () {
+    // The golden files are read from disk, which the browser runner can't do.
+    if (typeof fs.readFileSync !== 'function') {
+      this.skip();
+    }
     installAllBlocks({
       javascript: javascriptGenerator,
       dart: dartGenerator,

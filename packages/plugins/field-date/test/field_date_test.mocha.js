@@ -18,13 +18,6 @@ const {
   runSetValueTests,
 } = testHelpers;
 
-// Add polyfill for global variables needed.
-if (!global.navigator) {
-  global.navigator = {
-    language: 'en-US',
-  };
-}
-
 suite('FieldDate', function () {
   /**
    * Configuration for field tests with invalid values.
@@ -47,6 +40,7 @@ suite('FieldDate', function () {
       title: 'String',
       value: '3030-03-30',
       expectedValue: '3030-03-30',
+      // This could fail in browsers not set to en-US.
       expectedText: '3/30/3030',
     },
   ];
@@ -161,8 +155,7 @@ suite('FieldDate', function () {
   });
 
   suite('Time Zones', function () {
-    // https://nodejs.org/api/cli.html#tz
-    const INITIAL_TZ = process.env.TZ;
+    let INITIAL_TZ;
     const TZ_STRINGS = {
       WESTERN: 'America/New_York',
       UNIVERSAL: 'Etc/Universal',
@@ -173,6 +166,26 @@ suite('FieldDate', function () {
       UNIVERSAL: '+00:00',
       EASTERN: '+01:00',
     };
+
+    suiteSetup(function () {
+      if (typeof process === 'undefined') {
+        // We can't manipulate the timezone in the browser the way we can in
+        // Node, so we only run these checks in Node.
+        this.skip();
+      }
+      // https://nodejs.org/api/cli.html#tz
+      INITIAL_TZ = process.env.TZ;
+    });
+
+    suiteTeardown(function () {
+      if (typeof process !== 'undefined') {
+        if (INITIAL_TZ === undefined) {
+          delete process.env.TZ;
+        } else {
+          process.env.TZ = INITIAL_TZ;
+        }
+      }
+    });
 
     suite('Western', () => {
       setup(() => {
@@ -197,10 +210,6 @@ suite('FieldDate', function () {
         const dateTimeString = dateString + 'T00:00:00' + TZ_OFFSET.UNIVERSAL;
         const fieldDate = new FieldDate(dateTimeString);
         assert.equal(fieldDate.getValue(), '2000-01-22');
-      });
-
-      teardown(() => {
-        process.env.TSZ = INITIAL_TZ;
       });
     });
 
@@ -228,10 +237,6 @@ suite('FieldDate', function () {
         const fieldDate = new FieldDate(dateTimeString);
         assert.equal(fieldDate.getValue(), dateString);
       });
-
-      teardown(() => {
-        process.env.TSZ = INITIAL_TZ;
-      });
     });
 
     suite('Eastern', () => {
@@ -257,10 +262,6 @@ suite('FieldDate', function () {
         const dateTimeString = dateString + 'T00:00:00' + TZ_OFFSET.EASTERN;
         const fieldDate = new FieldDate(dateTimeString);
         assert.equal(fieldDate.getValue(), dateString);
-      });
-
-      teardown(() => {
-        process.env.TSZ = INITIAL_TZ;
       });
     });
   });
