@@ -8,7 +8,7 @@ import {assert} from 'chai';
 import sinon from 'sinon';
 import {testHelpers} from '@blockly/dev-tools';
 import * as Blockly from 'blockly';
-import * as procedureTestHelpers from './procedures_test_helpers.mocha.js';
+import * as procedureTestHelpers from './procedures_test_helpers.js';
 import {dartGenerator} from 'blockly/dart';
 import {javascriptGenerator} from 'blockly/javascript';
 import {luaGenerator} from 'blockly/lua';
