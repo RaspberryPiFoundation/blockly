@@ -13,32 +13,31 @@
 
 import {
   existsSync,
-  readdirSync,
+  globSync,
   readFileSync,
   realpathSync,
-  writeFileSync,
-} from 'fs';
+} from 'node:fs';
 import {join, resolve} from 'path';
 import {pathToFileURL} from 'url';
-
+import {build} from 'esbuild';
 import chalk from 'chalk';
 import Mocha from 'mocha';
-import webpack from 'webpack';
-import webpackConfig from '../config/webpack.config.js';
 import {mochaHooks} from '../config/node-setup.js';
 
 const appDirectory = realpathSync(process.cwd());
+const outDir = join(appDirectory, 'build/node');
 const resolveApp = (relativePath) => resolve(appDirectory, relativePath);
+const testDir = resolveApp('test');
+const outfile = resolve(outDir, 'mocha-bundle.cjs');
 
 const packageJson = JSON.parse(
   readFileSync(resolveApp('package.json'), 'utf8'),
 );
 console.log(`Building tests for ${packageJson.name}`);
 
-const config = webpackConfig({
-  mode: 'test',
-});
-if (!config.entry) {
+const tests = globSync('*.mocha.js', {cwd: testDir}).sort();
+
+if (!tests.length) {
   console.log(
     chalk.yellow(`Warning: No tests found`) +
       '\n' +
@@ -53,8 +52,7 @@ if (!config.entry) {
 let mochaConfig = {
   ui: 'tdd',
 };
-// If custom configuration exists, use that instead.
-const testDir = resolveApp('test');
+// If custom configuration exists, use that instead
 if (existsSync(join(testDir, '.mocharc.js'))) {
   // The default export covers both ESM (export default) and CommonJS
   // (module.exports) config files.
@@ -62,49 +60,28 @@ if (existsSync(join(testDir, '.mocharc.js'))) {
     .default;
 }
 
-// Create and run the webpack compiler.
-webpack(config, (err, stats) => {
-  if (err) {
-    console.error(err.stack || err);
-    if (err.details) {
-      console.error(err.details);
-    }
-    return;
-  }
-  console.log(
-    stats.toString({
-      chunks: false, // Makes the build much quieter
-      colors: true, // Shows colors in the console
-    }),
-  );
+await build({
+  stdin: {
+    contents: tests.map((file) => `import './test/${file}';`).join('\n'),
+    resolveDir: appDirectory,
+  },
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  sourcemap: true,
+  outfile: outfile,
+  packages: 'external',
+  logLevel: 'warning',
+});
 
-  // Run mocha.
-  console.log(`Running tests for ${packageJson.name}`);
+console.log(`Running tests for ${packageJson.name}`);
+// Instantiate a Mocha instance.
+const mocha = new Mocha(mochaConfig);
+mocha.rootHooks(mochaHooks);
 
-  // Instantiate a Mocha instance.
-  const mocha = new Mocha(mochaConfig);
-  mocha.rootHooks(mochaHooks);
-
-  // Run mocha for each built mocha .js file.
-  const testOutputDir = 'build';
-  // Webpack emits CommonJS for these bundles, so tell Node not to treat them
-  // as ES modules even though the package is "type": "module".
-  writeFileSync(
-    join(testOutputDir, 'package.json'),
-    JSON.stringify({type: 'commonjs'}) + '\n',
-  );
-  readdirSync(testOutputDir)
-    .filter((file) => {
-      // Only keep the .mocha.js files
-      return file.substr(-9) === '.mocha.js';
-    })
-    .forEach((file) => {
-      mocha.addFile(join(testOutputDir, file));
-    });
-
-  // Run the tests.
-  mocha.run((failures) => {
-    // exit with non-zero status if there were failures.
-    process.exitCode = failures ? 1 : 0;
-  });
+mocha.addFile(outfile);
+// Run the tests.
+mocha.run((failures) => {
+  // exit with non-zero status if there were failures.
+  process.exitCode = failures ? 1 : 0;
 });

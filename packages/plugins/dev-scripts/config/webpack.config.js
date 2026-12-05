@@ -41,12 +41,11 @@ const packageJson = JSON.parse(
 export default (env) => {
   const mode = env.mode;
   const isDevelopment = mode === 'development';
-  const isTest = mode === 'test';
   const isTypescript = exists('tsconfig.json');
+  const target = 'web';
 
   let entry;
   let outputFile;
-  let target = 'web';
   const plugins = [
     // Use DefinePlugin (https://webpack.js.org/plugins/define-plugin/)
     // to pass the name of the package being built to the dev-tools
@@ -64,32 +63,6 @@ export default (env) => {
     if (exists('./test/index.js')) entry = './test/index.js';
     if (exists('./test/index.ts')) entry = './test/index.ts';
     outputFile = 'test_bundle.js';
-  } else if (isTest) {
-    // Test.
-    // Create an entry point for each .mocha.js file.
-    fs.readdirSync('./test/')
-      .filter((file) => file.substr(-9) === '.mocha.js')
-      .forEach((file) => {
-        const entryName = file.replace(/\.mocha\.js/i, '');
-        if (!entry) entry = {};
-        entry[entryName] = `./test/${file}`;
-      });
-    outputFile = '[name].mocha.js';
-    target = 'node';
-    // Certain optional plugins wanted by dependencies of blockly
-    // (jsdom want canvas, jsdom depends on ws which wants
-    // bufferutils and utf-8-validate) are loaded via:
-    //
-    // try {/*...*/ = require('package')} catch (e) {/*...*/}
-    //
-    // Webpack tries to satisfy the require even though it's in a
-    // try/catch, and issues a warning if it can't be found.
-    // IgnorePlugin suppresses this.
-    plugins.push(
-      new webpack.IgnorePlugin({
-        resourceRegExp: /^(canvas|bufferutil|utf-8-validate)$/,
-      }),
-    );
   }
 
   return {
@@ -132,6 +105,5 @@ export default (env) => {
     // It can't find source maps for some Closure modules and that is expected
     ignoreWarnings: [/Failed to parse source map.*blockly/],
     plugins,
-    externals: {jsdom: 'commonjs jsdom'},
   };
 };

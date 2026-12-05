@@ -13,7 +13,7 @@ import {javascriptGenerator} from 'blockly/javascript';
 import {luaGenerator} from 'blockly/lua';
 import {phpGenerator} from 'blockly/php';
 import {pythonGenerator} from 'blockly/python';
-import {runPlusMinusTestSuite} from './test_helpers.mocha.js';
+import {runPlusMinusTestSuite} from './test_helpers.js';
 import '../src/index.js';
 
 const {

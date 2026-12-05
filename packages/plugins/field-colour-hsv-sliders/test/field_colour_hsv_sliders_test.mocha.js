@@ -9,7 +9,7 @@ import {testHelpers} from '@blockly/dev-tools';
 import {
   assertColourHsvSlidersField,
   assertColourHsvSlidersFieldDefault,
-} from './field_colour_hsv_sliders_test_helpers.mocha.js';
+} from './field_colour_hsv_sliders_test_helpers.js';
 import {FieldColourHsvSliders} from '../src/index.js';
 
 const {
