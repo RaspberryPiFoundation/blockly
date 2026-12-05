@@ -185,7 +185,7 @@
     "chai": "^6.3.0",
     "concurrently": "^10.0.7",
     "esbuild": "^0.28.2",
-    "google-closure-compiler": "^20261116.0.0",
+    "google-closure-compiler": "^20261129.0.0",
     "http-server": "^14.1.1",
     "jsdom": "31.0.1",
     "json5": "^2.2.3",
