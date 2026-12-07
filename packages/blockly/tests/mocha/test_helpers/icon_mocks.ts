@@ -76,7 +76,7 @@ export class MockSerializableIcon extends MockIcon {
   }
 
   saveState() {
-    return 'some state';
+    return this.state;
   }
 
   loadState(state: string) {
