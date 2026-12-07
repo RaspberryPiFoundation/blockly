@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [13.5.1](https://github.com/RaspberryPiFoundation/blockly/compare/blockly-v13.5.0...blockly-v13.5.1) (2026-12-07)
+
+### Bug Fixes
+
+* **field-colour-hsv-sliders:** Improve localization and subclassing support for `FieldColourHsvSliders` ([#10746](https://github.com/RaspberryPiFoundation/blockly/issues/10746)) ([8e66ed2](https://github.com/RaspberryPiFoundation/blockly/commit/8e66ed24b93d37d9e9022fb743f64753903eef23))
+
+
 ## [13.5.0](https://github.com/RaspberryPiFoundation/blockly/compare/blockly-v13.4.0...blockly-v13.5.0) (2026-11-19)
 
 ### Features
