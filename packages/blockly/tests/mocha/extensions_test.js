@@ -195,6 +195,8 @@ suite('Extensions', function () {
         assert.equal(block.mutationToDom(), 'mutationToDomFn');
         assert.equal(block.compose(), 'composeFn');
         assert.equal(block.decompose(), 'decomposeFn');
+        this.workspace.clear();
+        Blockly.Events.enable();
       });
 
       test('With helper function', function () {
@@ -231,6 +233,8 @@ suite('Extensions', function () {
         const _ = new Blockly.Block(this.workspace, 'mutator_test_block');
 
         sinon.assert.calledOnce(helperFunctionSpy);
+        this.workspace.clear();
+        Blockly.Events.enable();
       });
 
       test('No dialog', function () {
@@ -266,6 +270,8 @@ suite('Extensions', function () {
         assert.equal(block.mutationToDom(), 'mutationToDomFn');
         assert.isUndefined(block['compose']);
         assert.isUndefined(block['decompose']);
+        this.workspace.clear();
+        Blockly.Events.enable();
       });
     });
   });
@@ -391,6 +397,8 @@ suite('Extensions', function () {
       assert.isNotNull(
         Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
       );
+      this.workspace.clear();
+      Blockly.Events.enable();
     });
 
     test('Use mutator mixin as extension', function () {
@@ -427,6 +435,8 @@ suite('Extensions', function () {
       assert.isNotNull(
         Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
       );
+      this.workspace.clear();
+      Blockly.Events.enable();
     });
 
     test('Use extension as mutator', function () {
@@ -458,6 +468,8 @@ suite('Extensions', function () {
       assert.isNotNull(
         Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test'],
       );
+      this.workspace.clear();
+      Blockly.Events.enable();
     });
 
     suite('register', function () {

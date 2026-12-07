@@ -676,5 +676,9 @@
 	"TOOLBOX_SEARCH_PROMPT": "Type to search for blocks",
 	"TOOLBOX_SEARCH_NO_RESULTS": "No matching blocks found",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "1 matching block",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 matching blocks"
+	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 matching blocks",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "Hue",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Saturation",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Brightness",
+	"FIELD_COLOUR_HSV_EYEDROPPER_LABEL": "Eyedropper"
 }
