@@ -6,6 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {defineEmptyBlock} from './test_helpers/block_definitions.ts';
 import {MockIcon, MockSerializableIcon} from './test_helpers/icon_mocks.ts';
 import {
@@ -17,7 +18,7 @@ import {
 import {simulateClick} from './test_helpers/user_input.ts';
 
 class TestIcon extends Blockly.icons.Icon {
-  showContextMenu(e) {
+  showContextMenu(e: Event) {
     const menuItems = [
       {text: 'Test icon menu item', enabled: true, callback: () => {}},
     ];
@@ -25,29 +26,31 @@ class TestIcon extends Blockly.icons.Icon {
       e,
       menuItems,
       false,
-      this.getSourceBlock().workspace,
+      this.getSourceBlock().workspace as Blockly.WorkspaceSvg,
       this.workspaceLocation,
     );
   }
 
   getType() {
-    new Blockly.icons.IconType('test');
+    return new Blockly.icons.IconType('test');
   }
 }
 
 suite('Icon', function () {
-  setup(function () {
-    this.clock = sharedTestSetup.call(this).clock;
+  let clock: sinon.SinonFakeTimers;
+
+  setup(function (this: Mocha.Context) {
+    clock = sharedTestSetup.call(this).clock;
     defineEmptyBlock();
   });
 
-  teardown(function () {
+  teardown(function (this: Mocha.Context) {
     sharedTestTeardown.call(this);
   });
 
   class MockNonSerializableIcon extends MockIcon {
     getType() {
-      return 'non-serializable icon';
+      return new Blockly.icons.IconType('non-serializable icon');
     }
   }
 
@@ -61,24 +64,24 @@ suite('Icon', function () {
     return workspace;
   }
 
-  function createUninitializedBlock(workspace) {
+  function createUninitializedBlock(workspace: Blockly.Workspace) {
     return workspace.newBlock('empty_block');
   }
 
-  function createInitializedBlock(workspace) {
+  function createInitializedBlock(workspace: Blockly.WorkspaceSvg) {
     const block = workspace.newBlock('empty_block');
     block.initSvg();
     block.render();
     return block;
   }
 
-  function createHeadlessBlock(workspace) {
+  function createHeadlessBlock(workspace: Blockly.Workspace) {
     return createUninitializedBlock(workspace);
   }
 
   suite('Hooks getting properly triggered by the block', function () {
     suite('Triggering view initialization', function () {
-      test('initView is not called by headless blocks', function () {
+      test('initView is not called by headless blocks', function (this: Mocha.Context) {
         const workspace = createHeadlessWorkspace();
         const block = createUninitializedBlock(workspace);
         const icon = new MockIcon();
@@ -97,7 +100,7 @@ suite('Icon', function () {
       test(
         'initView is called by headful blocks that are currently ' +
           'rendered when the icon is added',
-        function () {
+        function (this: Mocha.Context) {
           const workspace = new Blockly.WorkspaceSvg(new Blockly.Options({}));
           workspace.createDom();
           const block = createInitializedBlock(workspace);
@@ -115,7 +118,7 @@ suite('Icon', function () {
     });
 
     suite('Triggering applying colors', function () {
-      test('applyColour is not called by headless blocks', function () {
+      test('applyColour is not called by headless blocks', function (this: Mocha.Context) {
         const workspace = createHeadlessWorkspace();
         const block = createUninitializedBlock(workspace);
         const icon = new MockIcon();
@@ -133,7 +136,7 @@ suite('Icon', function () {
       test(
         'applyColour is called by headful blocks that are currently ' +
           'rendered when the icon is added',
-        function () {
+        function (this: Mocha.Context) {
           const workspace = createWorkspaceSvg();
           const block = createInitializedBlock(workspace);
           const icon = new MockIcon();
@@ -148,7 +151,7 @@ suite('Icon', function () {
         },
       );
 
-      test("applyColour is called when the block's color changes", function () {
+      test("applyColour is called when the block's color changes", function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -164,7 +167,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test("applyColour is called when the block's style changes", function () {
+      test("applyColour is called when the block's style changes", function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -180,7 +183,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test('applyColour is called when the block is disabled', function () {
+      test('applyColour is called when the block is disabled', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -196,7 +199,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test('applyColour is called when the block becomes a shadow', function () {
+      test('applyColour is called when the block becomes a shadow', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -214,7 +217,7 @@ suite('Icon', function () {
     });
 
     suite('Triggering updating editability', function () {
-      test('updateEditable is not called by headless blocks', function () {
+      test('updateEditable is not called by headless blocks', function (this: Mocha.Context) {
         const workspace = createHeadlessWorkspace();
         const block = createUninitializedBlock(workspace);
         const icon = new MockIcon();
@@ -232,7 +235,7 @@ suite('Icon', function () {
       test(
         'updateEditable is called by headful blocks that are currently ' +
           'rendered when the icon is added',
-        function () {
+        function (this: Mocha.Context) {
           const workspace = createWorkspaceSvg();
           const block = createInitializedBlock(workspace);
           const icon = new MockIcon();
@@ -247,7 +250,7 @@ suite('Icon', function () {
         },
       );
 
-      test('updateEditable is called when the block is made ineditable', function () {
+      test('updateEditable is called when the block is made ineditable', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -263,7 +266,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test('updateEditable is called when the block is made editable', function () {
+      test('updateEditable is called when the block is made editable', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -282,7 +285,7 @@ suite('Icon', function () {
     });
 
     suite('Triggering updating collapsed-ness', function () {
-      test('updateCollapsed is not called by headless blocks', function () {
+      test('updateCollapsed is not called by headless blocks', function (this: Mocha.Context) {
         const workspace = createHeadlessWorkspace();
         const block = createUninitializedBlock(workspace);
         const icon = new MockIcon();
@@ -299,7 +302,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test('updateCollapsed is called when the block is collapsed', function () {
+      test('updateCollapsed is called when the block is collapsed', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -308,7 +311,7 @@ suite('Icon', function () {
 
         updateCollapsedSpy.resetHistory();
         block.setCollapsed(true);
-        this.clock.runAll();
+        clock.runAll();
 
         assert.isTrue(
           updateCollapsedSpy.called,
@@ -317,7 +320,7 @@ suite('Icon', function () {
         workspaceTeardown.call(this, workspace);
       });
 
-      test('updateCollapsed is called when the block is expanded', function () {
+      test('updateCollapsed is called when the block is expanded', function (this: Mocha.Context) {
         const workspace = createWorkspaceSvg();
         const block = createInitializedBlock(workspace);
         const icon = new MockIcon();
@@ -326,7 +329,7 @@ suite('Icon', function () {
 
         block.setCollapsed(true);
         block.setCollapsed(false);
-        this.clock.runAll();
+        clock.runAll();
 
         assert.isTrue(
           updateCollapsedSpy.called,
@@ -338,10 +341,12 @@ suite('Icon', function () {
   });
 
   suite('Serialization', function () {
-    test('serializable icons are saved', function () {
+    test('serializable icons are saved', function (this: Mocha.Context) {
       const workspace = createHeadlessWorkspace();
       const block = createHeadlessBlock(workspace);
-      block.addIcon(new MockSerializableIcon());
+      const icon = new MockSerializableIcon();
+      icon.loadState('some state');
+      block.addIcon(icon);
       const json = Blockly.serialization.blocks.save(block);
       assert.deepNestedInclude(
         json,
@@ -352,7 +357,7 @@ suite('Icon', function () {
       workspaceTeardown.call(this, workspace);
     });
 
-    test('non-serializable icons are not saved', function () {
+    test('non-serializable icons are not saved', function (this: Mocha.Context) {
       const workspace = createHeadlessWorkspace();
       const block = createHeadlessBlock(workspace);
       block.addIcon(new MockNonSerializableIcon());
@@ -367,9 +372,9 @@ suite('Icon', function () {
   });
 
   suite('Deserialization', function () {
-    test('registered icons are instantiated and added to the block', function () {
+    test('registered icons are instantiated and added to the block', function (this: Mocha.Context) {
       Blockly.icons.registry.register(
-        'serializable icon',
+        new Blockly.icons.IconType('serializable icon'),
         MockSerializableIcon,
       );
 
@@ -381,8 +386,12 @@ suite('Icon', function () {
         },
       };
       const block = Blockly.serialization.blocks.append(json, workspace);
+      const icon = block.getIcon(
+        new Blockly.icons.IconType('serializable icon'),
+      );
+      assert.instanceOf(icon, MockSerializableIcon);
       assert.equal(
-        block.getIcon('serializable icon').state,
+        icon.saveState(),
         'some state',
         'Expected the icon to have been properly instantiated and ' +
           'deserialized',
@@ -392,7 +401,7 @@ suite('Icon', function () {
       workspaceTeardown.call(this, workspace);
     });
 
-    test('trying to deserialize an unregistered icon throws an error', function () {
+    test('trying to deserialize an unregistered icon throws an error', function (this: Mocha.Context) {
       const workspace = createHeadlessWorkspace();
       const json = {
         'type': 'empty_block',
@@ -413,68 +422,84 @@ suite('Icon', function () {
   });
 
   suite('Contextual menus', function () {
-    setup(function () {
-      Blockly.common.setParentContainer(document.firstElementChild);
-      this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
+    let workspace: Blockly.WorkspaceSvg;
+    let block: Blockly.BlockSvg;
+
+    setup(function (this: Mocha.Context) {
+      workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
       Blockly.icons.registry.register(
         new Blockly.icons.IconType('test'),
         TestIcon,
       );
 
-      this.block = this.workspace.newBlock('empty_block');
-      this.block.initSvg();
+      block = workspace.newBlock('empty_block');
     });
 
-    teardown(function () {
-      sharedTestTeardown.call(this);
-      Blockly.common.setParentContainer(null);
+    teardown(function (this: Mocha.Context) {
+      sharedTestTeardown.call(this, workspace);
     });
 
     test('are shown when icons are right clicked', function () {
-      const icon = new TestIcon(this.block);
-      this.block.addIcon(icon);
-      simulateClick(icon.getFocusableElement(), {button: 2});
+      const icon = new TestIcon(block);
+      block.addIcon(icon);
+      block.initSvg();
+      simulateClick(icon.getFocusableElement(), {button: '2'});
 
       const menu = document.querySelector('.blocklyContextMenu');
       assert.isNotNull(menu);
-      assert.isTrue(menu.innerText.includes('Test icon menu item'));
+      assert.instanceOf(menu, HTMLElement);
+      assert.isTrue(menu.textContent.includes('Test icon menu item'));
     });
 
     test('default to the contextual menu of the parent block', function () {
-      this.block.setCommentText('hello there');
-      const icon = this.block.getIcon(Blockly.icons.IconType.COMMENT);
-      simulateClick(icon.getFocusableElement(), {button: 2});
+      block.setCommentText('hello there');
+      block.initSvg();
+      const icon = block.getIcon(Blockly.icons.IconType.COMMENT);
+      assert.exists(icon);
+      simulateClick(icon.getFocusableElement(), {button: '2'});
 
       const expectedItems =
-        Blockly.ContextMenuRegistry.registry.getContextMenuOptions({
-          block: this.block,
-        });
+        Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+          {
+            block: block,
+          },
+          new MouseEvent('click'),
+        );
 
       assert.isNotEmpty(expectedItems);
       const menu = document.querySelector('.blocklyContextMenu');
+      assert.exists(menu);
       for (const item of expectedItems) {
         if (!item.text) continue;
-        assert.isTrue(menu.innerText.includes(item.text));
+        assert.instanceOf(menu, HTMLElement);
+        if (item.text instanceof HTMLElement) {
+          assert.isTrue(menu.contains(item.text));
+        } else {
+          assert.isTrue(menu.textContent.includes(item.text));
+        }
       }
     });
   });
   suite('ARIA', function () {
+    let workspace: Blockly.WorkspaceSvg;
+    let element: Element;
+
     setup(function () {
-      this.workspace = createWorkspaceSvg();
-      const block = createInitializedBlock(this.workspace);
+      workspace = createWorkspaceSvg();
+      const block = createInitializedBlock(workspace);
       const icon = new TestIcon(block);
       block.addIcon(icon);
-      this.element = icon.getFocusableElement();
+      element = icon.getFocusableElement();
     });
-    teardown(function () {
-      workspaceTeardown.call(this, this.workspace);
+    teardown(function (this: Mocha.Context) {
+      workspaceTeardown.call(this, workspace);
     });
     test('Generic icons use button role', function () {
-      const role = this.element.getAttribute('role');
+      const role = element.getAttribute('role');
       assert.equal(role, 'button');
     });
     test('Generic icons default to "Icon" ARIA label', function () {
-      const label = this.element.getAttribute('aria-label');
+      const label = element.getAttribute('aria-label');
       assert.equal(label, 'Icon');
     });
   });
