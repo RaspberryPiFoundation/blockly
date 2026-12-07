@@ -226,12 +226,15 @@ export const runSerializationTestSuite = (testCases, blockly = Blockly) => {
       runTestCases(testCases, createSerializedDataToBlockTestCallback);
     });
     suite('serialization round-trip', function () {
+      let stub;
       setup(function () {
-        sinon.stub(blockly.utils.idGenerator.TEST_ONLY, 'genUid').returns('1');
+        stub = sinon
+          .stub(blockly.utils.idGenerator.TEST_ONLY, 'genUid')
+          .returns('1');
       });
 
       teardown(function () {
-        sinon.restore();
+        stub.restore();
       });
 
       runTestCases(testCases, createRoundTripTestCallback);

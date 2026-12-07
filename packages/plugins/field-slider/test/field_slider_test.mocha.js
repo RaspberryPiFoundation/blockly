@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import {
   assertSliderField,
   assertSliderFieldDefault,
-} from './field_slider_test_helpers.mocha.js';
+} from './field_slider_test_helpers.js';
 import {testHelpers} from '@blockly/dev-tools';
 import {FieldSlider} from '../src/index.js';
 
