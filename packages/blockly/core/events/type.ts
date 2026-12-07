@@ -20,6 +20,14 @@ export enum EventType {
    * block, which is expected to be followed by a block change event.
    */
   BLOCK_FIELD_INTERMEDIATE_CHANGE = 'block_field_intermediate_change',
+  /** Type of event that changes whether a block is deletable. */
+  BLOCK_DELETABLE_CHANGE = 'block_deletable_change',
+  /** Type of event that changes whether a block is editable. */
+  BLOCK_EDITABLE_CHANGE = 'block_editable_change',
+  /** Type of event that changes whether a block is movable. */
+  BLOCK_MOVABLE_CHANGE = 'block_movable_change',
+  /** Type of event that changes the shadow on one of a block's connections. */
+  BLOCK_SHADOW_CHANGE = 'block_shadow_change',
   /** Type of event that moves a block. */
   BLOCK_MOVE = 'move',
   /** Type of event that creates a variable. */

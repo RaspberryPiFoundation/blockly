@@ -13,13 +13,24 @@ export {Abstract, AbstractEventJson} from './events_abstract.js';
 export {BlockBase, BlockBaseJson} from './events_block_base.js';
 export {BlockChange, BlockChangeJson} from './events_block_change.js';
 export {BlockCreate, BlockCreateJson} from './events_block_create.js';
+export {BlockDeletableChange} from './events_block_deletable_change.js';
 export {BlockDelete, BlockDeleteJson} from './events_block_delete.js';
 export {BlockDrag, BlockDragJson} from './events_block_drag.js';
+export {BlockEditableChange} from './events_block_editable_change.js';
 export {
   BlockFieldIntermediateChange,
   BlockFieldIntermediateChangeJson,
 } from './events_block_field_intermediate_change.js';
+export {BlockMovableChange} from './events_block_movable_change.js';
 export {BlockMove, BlockMoveJson} from './events_block_move.js';
+export {
+  BlockPermissionBase,
+  BlockPermissionBaseJson,
+} from './events_block_permission_base.js';
+export {
+  BlockShadowChange,
+  BlockShadowChangeJson,
+} from './events_block_shadow_change.js';
 export {BubbleOpen, BubbleOpenJson, BubbleType} from './events_bubble_open.js';
 export {Click, ClickJson, ClickTarget} from './events_click.js';
 export {CommentBase, CommentBaseJson} from './events_comment_base.js';
@@ -61,6 +72,10 @@ export const BLOCK_DRAG = EventType.BLOCK_DRAG;
 export const BLOCK_MOVE = EventType.BLOCK_MOVE;
 export const BLOCK_FIELD_INTERMEDIATE_CHANGE =
   EventType.BLOCK_FIELD_INTERMEDIATE_CHANGE;
+export const BLOCK_DELETABLE_CHANGE = EventType.BLOCK_DELETABLE_CHANGE;
+export const BLOCK_EDITABLE_CHANGE = EventType.BLOCK_EDITABLE_CHANGE;
+export const BLOCK_MOVABLE_CHANGE = EventType.BLOCK_MOVABLE_CHANGE;
+export const BLOCK_SHADOW_CHANGE = EventType.BLOCK_SHADOW_CHANGE;
 export const BUBBLE_OPEN = EventType.BUBBLE_OPEN;
 /** @deprecated Use BLOCK_CHANGE instead */
 export const CHANGE = EventType.BLOCK_CHANGE;
