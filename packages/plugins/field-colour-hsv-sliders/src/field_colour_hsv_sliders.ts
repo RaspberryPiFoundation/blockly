@@ -189,13 +189,13 @@ class HsvColour {
  */
 export class FieldColourHsvSliders extends FieldColour {
   /** The maximum value of the hue slider range. */
-  protected static readonly HUE_SLIDER_MAX = 360;
+  protected static readonly HUE_SLIDER_MAX: number = 360;
 
   /** The maximum value of the saturation slider range. */
-  protected static readonly SATURATION_SLIDER_MAX = 100;
+  protected static readonly SATURATION_SLIDER_MAX: number = 100;
 
   /** The maximum value of the brightness slider range. */
-  protected static readonly BRIGHTNESS_SLIDER_MAX = 100;
+  protected static readonly BRIGHTNESS_SLIDER_MAX: number = 100;
 
   /**
    * The gradient control point positions should align with the center of the
@@ -330,46 +330,46 @@ export class FieldColourHsvSliders extends FieldColour {
     container.classList.add('fieldColourSliderContainer');
 
     this.hueReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Hue',
+      Blockly.Msg['FIELD_COLOUR_HSV_HUE_LABEL'],
       container,
     );
     this.hueSlider = this.createSliderInContainer(
-      FieldColourHsvSliders.HUE_SLIDER_MAX,
+      (this.constructor as typeof FieldColourHsvSliders).HUE_SLIDER_MAX,
       2,
       container,
     );
     Blockly.utils.aria.setState(
       this.hueSlider,
       Blockly.utils.aria.State.LABEL,
-      'Hue',
+      Blockly.Msg['FIELD_COLOUR_HSV_HUE_LABEL'],
     );
     this.saturationReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Saturation',
+      Blockly.Msg['FIELD_COLOUR_HSV_SATURATION_LABEL'],
       container,
     );
     this.saturationSlider = this.createSliderInContainer(
-      FieldColourHsvSliders.SATURATION_SLIDER_MAX,
+      (this.constructor as typeof FieldColourHsvSliders).SATURATION_SLIDER_MAX,
       1,
       container,
     );
     Blockly.utils.aria.setState(
       this.saturationSlider,
       Blockly.utils.aria.State.LABEL,
-      'Saturation',
+      Blockly.Msg['FIELD_COLOUR_HSV_SATURATION_LABEL'],
     );
     this.brightnessReadout = FieldColourHsvSliders.createLabelInContainer(
-      'Brightness',
+      Blockly.Msg['FIELD_COLOUR_HSV_BRIGHTNESS_LABEL'],
       container,
     );
     this.brightnessSlider = this.createSliderInContainer(
-      FieldColourHsvSliders.BRIGHTNESS_SLIDER_MAX,
+      (this.constructor as typeof FieldColourHsvSliders).BRIGHTNESS_SLIDER_MAX,
       1,
       container,
     );
     Blockly.utils.aria.setState(
       this.brightnessSlider,
       Blockly.utils.aria.State.LABEL,
-      'Brightness',
+      Blockly.Msg['FIELD_COLOUR_HSV_BRIGHTNESS_LABEL'],
     );
 
     this.hsvBoundEvents.push(
@@ -507,13 +507,14 @@ export class FieldColourHsvSliders extends FieldColour {
       throw new Error('The HSV sliders are missing.');
     }
     const hue: number =
-      parseFloat(this.hueSlider.value) / FieldColourHsvSliders.HUE_SLIDER_MAX;
+      parseFloat(this.hueSlider.value) /
+      (this.constructor as typeof FieldColourHsvSliders).HUE_SLIDER_MAX;
     const saturation: number =
       parseFloat(this.saturationSlider.value) /
-      FieldColourHsvSliders.SATURATION_SLIDER_MAX;
+      (this.constructor as typeof FieldColourHsvSliders).SATURATION_SLIDER_MAX;
     const brightness: number =
       parseFloat(this.brightnessSlider.value) /
-      FieldColourHsvSliders.BRIGHTNESS_SLIDER_MAX;
+      (this.constructor as typeof FieldColourHsvSliders).BRIGHTNESS_SLIDER_MAX;
     this.setIntermediateValue(
       FieldColourHsvSliders.hsvToHex(hue, saturation, brightness),
     );
@@ -582,13 +583,14 @@ export class FieldColourHsvSliders extends FieldColour {
     this.brightnessReadout.textContent = this.brightnessSlider.value;
 
     const h: number =
-      parseFloat(this.hueSlider.value) / FieldColourHsvSliders.HUE_SLIDER_MAX;
+      parseFloat(this.hueSlider.value) /
+      (this.constructor as typeof FieldColourHsvSliders).HUE_SLIDER_MAX;
     const s: number =
       parseFloat(this.saturationSlider.value) /
-      FieldColourHsvSliders.SATURATION_SLIDER_MAX;
+      (this.constructor as typeof FieldColourHsvSliders).SATURATION_SLIDER_MAX;
     const v: number =
       parseFloat(this.brightnessSlider.value) /
-      FieldColourHsvSliders.BRIGHTNESS_SLIDER_MAX;
+      (this.constructor as typeof FieldColourHsvSliders).BRIGHTNESS_SLIDER_MAX;
 
     // The hue slider needs intermediate gradient control points to include all
     // colours of the rainbow.
@@ -634,7 +636,7 @@ export class FieldColourHsvSliders extends FieldColour {
   }
 
   /** Updates slider values based on the current value of the field. */
-  private updateSliderValues(): void {
+  protected updateSliderValues(): void {
     if (!this.hueSlider || !this.saturationSlider || !this.brightnessSlider) {
       return;
     }
@@ -643,12 +645,18 @@ export class FieldColourHsvSliders extends FieldColour {
       FieldColourHsvSliders.helperRgb.loadFromHex(this.getValue() ?? ''),
     );
 
-    this.hueSlider.value = String(hsv.h * FieldColourHsvSliders.HUE_SLIDER_MAX);
+    this.hueSlider.value = String(
+      hsv.h * (this.constructor as typeof FieldColourHsvSliders).HUE_SLIDER_MAX,
+    );
     this.saturationSlider.value = String(
-      hsv.s * FieldColourHsvSliders.SATURATION_SLIDER_MAX,
+      hsv.s *
+        (this.constructor as typeof FieldColourHsvSliders)
+          .SATURATION_SLIDER_MAX,
     );
     this.brightnessSlider.value = String(
-      hsv.v * FieldColourHsvSliders.BRIGHTNESS_SLIDER_MAX,
+      hsv.v *
+        (this.constructor as typeof FieldColourHsvSliders)
+          .BRIGHTNESS_SLIDER_MAX,
     );
 
     this.renderSliders();
@@ -752,7 +760,7 @@ Blockly.Css.register(`
   bottom: 0;
 }
 .fieldColourEyedropper::before {
-  content: "Eyedropper";
+  content: "${Blockly.Msg['FIELD_COLOUR_HSV_EYEDROPPER_LABEL']}";
 }
 .fieldColourEyedropper::after {
   content: "";
