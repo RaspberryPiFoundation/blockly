@@ -11,12 +11,7 @@
  * @author samelh@google.com (Sam El-Husseini)
  */
 
-import {
-  existsSync,
-  globSync,
-  readFileSync,
-  realpathSync,
-} from 'node:fs';
+import {existsSync, globSync, readFileSync, realpathSync} from 'node:fs';
 import {join, resolve} from 'path';
 import {pathToFileURL} from 'url';
 import {build} from 'esbuild';
