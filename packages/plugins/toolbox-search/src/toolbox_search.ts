@@ -19,8 +19,11 @@ import {BlockSearcher} from './block_searcher';
  */
 export class ToolboxSearchCategory extends Blockly.ToolboxCategory {
   private static readonly START_SEARCH_SHORTCUT = 'startSearch';
+  private static readonly instances = new Map<
+    Blockly.WorkspaceSvg,
+    ToolboxSearchCategory
+  >();
   static readonly SEARCH_CATEGORY_KIND = 'search';
-  private readonly SEARCH_INPUT_ID = 'toolbox-search-input';
   private searchField?: HTMLInputElement;
   private blockSearcher: BlockSearcher;
   private onChangeWrapper?: (event: Blockly.Events.Abstract) => void;
@@ -44,6 +47,7 @@ export class ToolboxSearchCategory extends Blockly.ToolboxCategory {
     super(categoryDef, parentToolbox, opt_parent);
     this.blockSearcher = new BlockSearcher(this.workspace_);
     this.initBlockSearcher();
+    ToolboxSearchCategory.instances.set(this.workspace_, this);
     this.registerShortcut();
     this.onChangeWrapper = this.handleWorkspaceChange.bind(this);
     this.workspace_.addChangeListener(this.onChangeWrapper);
@@ -57,7 +61,7 @@ export class ToolboxSearchCategory extends Blockly.ToolboxCategory {
   protected override createDom_(): HTMLDivElement {
     const dom = super.createDom_();
     this.searchField = document.createElement('input');
-    this.searchField.id = this.SEARCH_INPUT_ID;
+    this.searchField.id = this.getId();
     this.searchField.type = 'search';
     this.searchField.placeholder = Blockly.Msg['TOOLBOX_SEARCH_PLACEHOLDER'];
     this.workspace_.RTL
@@ -120,23 +124,28 @@ export class ToolboxSearchCategory extends Blockly.ToolboxCategory {
     return dom;
   }
 
-  /** The ID of the toolbox item must match the ID of the focusable node. */
-  override getId(): string {
-    return this.SEARCH_INPUT_ID;
-  }
-
   /**
    * Registers a shortcut for displaying the toolbox search category.
    */
   private registerShortcut() {
+    if (
+      ToolboxSearchCategory.START_SEARCH_SHORTCUT in
+      Blockly.ShortcutRegistry.registry.getRegistry()
+    ) {
+      return;
+    }
     const shortcut = Blockly.ShortcutRegistry.registry.createSerializedKey(
       Blockly.utils.KeyCodes.B,
       [Blockly.utils.KeyCodes.CTRL_CMD],
     );
     Blockly.ShortcutRegistry.registry.register({
       name: ToolboxSearchCategory.START_SEARCH_SHORTCUT,
-      callback: () => {
-        Blockly.getFocusManager().focusNode(this);
+      preconditionFn: (workspace) =>
+        ToolboxSearchCategory.instances.has(workspace),
+      callback: (workspace) => {
+        const category = ToolboxSearchCategory.instances.get(workspace);
+        if (!category) return false;
+        Blockly.getFocusManager().focusNode(category);
         return true;
       },
       keyCodes: [shortcut],
@@ -261,9 +270,18 @@ export class ToolboxSearchCategory extends Blockly.ToolboxCategory {
       this.workspace_.removeChangeListener(this.onChangeWrapper);
       this.onChangeWrapper = undefined;
     }
-    Blockly.ShortcutRegistry.registry.unregister(
-      ToolboxSearchCategory.START_SEARCH_SHORTCUT,
-    );
+    if (ToolboxSearchCategory.instances.get(this.workspace_) === this) {
+      ToolboxSearchCategory.instances.delete(this.workspace_);
+    }
+    if (
+      ToolboxSearchCategory.instances.size === 0 &&
+      ToolboxSearchCategory.START_SEARCH_SHORTCUT in
+        Blockly.ShortcutRegistry.registry.getRegistry()
+    ) {
+      Blockly.ShortcutRegistry.registry.unregister(
+        ToolboxSearchCategory.START_SEARCH_SHORTCUT,
+      );
+    }
   }
 
   /**
