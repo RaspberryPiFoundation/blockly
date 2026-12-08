@@ -21,7 +21,7 @@
     "packages/plugins/*"
   ],
   "devDependencies": {
-    "@commitlint/cli": "^21.2.1",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "^10.0.1",
     "@nx/js": "24.1.0",

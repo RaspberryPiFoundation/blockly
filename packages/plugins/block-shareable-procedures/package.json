@@ -1,6 +1,6 @@
 {
   "name": "@blockly/block-shareable-procedures",
-  "version": "13.5.0",
+  "version": "13.5.1",
   "description": "A plugin that adds procedure blocks which are backed by explicit data models.",
   "scripts": {
     "audit-fix": "blockly-scripts auditFix",
@@ -41,8 +41,8 @@
     "src"
   ],
   "devDependencies": {
-    "@blockly/dev-scripts": "^13.5.0",
-    "@blockly/dev-tools": "^13.5.0",
+    "@blockly/dev-scripts": "^13.5.1",
+    "@blockly/dev-tools": "^13.5.1",
     "chai": "^6.3.0",
     "jsdom": "^31.0.1",
     "jsdom-global": "^3.0.2",
@@ -50,7 +50,7 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "blockly": "^13.5.0"
+    "blockly": "^13.5.1"
   },
   "publishConfig": {
     "access": "public"
