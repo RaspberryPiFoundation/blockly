@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [13.5.1](https://github.com/RaspberryPiFoundation/blockly/compare/blockly-v13.5.0...blockly-v13.5.1) (2026-12-07)
+
+### Bug Fixes
+
+* check the first string too in commonWordPrefix and commonWordSuffix ([#10706](https://github.com/RaspberryPiFoundation/blockly/issues/10706)) ([3aa514f](https://github.com/RaspberryPiFoundation/blockly/commit/3aa514f1f6a7092e6d7a8651090acb39dd4c67b3))
+* close the event group when a keyboard move ends ([#10723](https://github.com/RaspberryPiFoundation/blockly/issues/10723)) ([bfa41d9](https://github.com/RaspberryPiFoundation/blockly/commit/bfa41d9d5221428739b66f91483ca3ea810fe229)), closes [#10722](https://github.com/RaspberryPiFoundation/blockly/issues/10722)
+* **field-colour-hsv-sliders:** Improve localization and subclassing support for `FieldColourHsvSliders` ([#10746](https://github.com/RaspberryPiFoundation/blockly/issues/10746)) ([8e66ed2](https://github.com/RaspberryPiFoundation/blockly/commit/8e66ed24b93d37d9e9022fb743f64753903eef23))
+* only close popovers when focus leaves Blockly ([#10653](https://github.com/RaspberryPiFoundation/blockly/issues/10653)) ([ab24b36](https://github.com/RaspberryPiFoundation/blockly/commit/ab24b361fec0ea734b81f34e97596b1fc9c687ee))
+* Treat the replacement text literally in the JavaScript text_replace generator ([#10713](https://github.com/RaspberryPiFoundation/blockly/issues/10713)) ([0ffd726](https://github.com/RaspberryPiFoundation/blockly/commit/0ffd726cc4e070a99edd795ff3e90e8e28757171))
+
+
 ## [13.5.0](https://github.com/RaspberryPiFoundation/blockly/compare/blockly-v13.4.0...blockly-v13.5.0) (2026-11-19)
 
 ### Features

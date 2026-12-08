@@ -30,6 +30,9 @@ updates:
       react:
         patterns:
           - 'react*'
+      commitlint:
+        patterns:
+          - '@commitlint/*'
   - package-ecosystem: 'github-actions' # See documentation for possible values
     directory: '/'
     target-branch: 'main'
