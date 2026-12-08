@@ -440,12 +440,13 @@ export class Connection {
   }
 
   /**
-   * Changes the connection's shadow block.
+   * Changes the connection's shadow block, and fires a BlockShadowChange
+   * event so that the change can be undone.
    *
    * @param shadowDom DOM representation of a block or null.
    */
   setShadowDom(shadowDom: Element | null) {
-    this.setShadowStateInternal({shadowDom});
+    this.setShadowStateInternal({shadowDom}, true);
   }
 
   /**
@@ -464,12 +465,13 @@ export class Connection {
   }
 
   /**
-   * Changes the connection's shadow block.
+   * Changes the connection's shadow block, and fires a BlockShadowChange
+   * event so that the change can be undone.
    *
    * @param shadowState An state represetation of the block or null.
    */
   setShadowState(shadowState: blocks.State | null) {
-    this.setShadowStateInternal({shadowState});
+    this.setShadowStateInternal({shadowState}, true);
   }
 
   /**
@@ -600,20 +602,35 @@ export class Connection {
    * Sets the state of the shadow of this connection.
    *
    * @param param0 The state to set the shadow of this connection to.
+   * @param fireEvent Whether to fire a change event so that the change can be
+   *     undone (skipped when disposing the connection).
    */
-  private setShadowStateInternal({
-    shadowDom = null,
-    shadowState = null,
-  }: {
-    shadowDom?: Element | null;
-    shadowState?: blocks.State | null;
-  } = {}) {
+  private setShadowStateInternal(
+    {
+      shadowDom = null,
+      shadowState = null,
+    }: {
+      shadowDom?: Element | null;
+      shadowState?: blocks.State | null;
+    } = {},
+    fireEvent = false,
+  ) {
+    const sourceBlock = this.getSourceBlock();
+    const parentInput = this.getParentInput();
+    // We only need to be able to undo if the connection can hold a child block.
+    const recordChange =
+      fireEvent &&
+      eventUtils.isEnabled() &&
+      !sourceBlock.isDeadOrDying() &&
+      (!!parentInput || sourceBlock.nextConnection === this);
+    const oldState = recordChange ? this.getShadowState(true) : null;
+
     // One or both of these should always be null.
     // If neither is null, the shadowState will get priority.
     this.shadowDom = shadowDom;
     this.shadowState = shadowState;
 
-    if (this.getSourceBlock().isDeadOrDying()) return;
+    if (sourceBlock.isDeadOrDying()) return;
 
     const target = this.targetBlock();
     if (!target) {
@@ -633,6 +650,17 @@ export class Connection {
       if (shadow) {
         shadow.dispose(false);
       }
+    }
+
+    if (recordChange) {
+      eventUtils.fire(
+        new (eventUtils.get(EventType.BLOCK_SHADOW_CHANGE))(
+          sourceBlock,
+          parentInput?.name ?? null,
+          oldState,
+          this.getShadowState(true),
+        ),
+      );
     }
   }
 
