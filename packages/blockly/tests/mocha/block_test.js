@@ -12,7 +12,7 @@ import {EndRowInput} from '#core/inputs/end_row_input.js';
 import {isCommentIcon} from '#core/interfaces/i_comment_icon.js';
 import {Size} from '#core/utils/size.js';
 import {assert} from 'chai';
-import {createRenderedBlock} from './test_helpers/block_definitions.js';
+import {createRenderedBlock} from './test_helpers/block_definitions.ts';
 import {
   createChangeListenerSpy,
   createMockEvent,
@@ -1953,6 +1953,18 @@ suite('Blocks', function () {
           const label = getFocusableAriaLabel(this.bubble);
           assert.equal(label, 'Bubble');
         });
+      });
+
+      test('disposing the block while the bubble is opening does not open it', async function () {
+        this.block.setWarningText('Warning');
+        const icon = this.block.getIcon(Blockly.icons.WarningIcon.TYPE);
+        const opening = icon.setBubbleVisible(true);
+        this.block.dispose();
+        // Run the frame that setBubbleVisible waits for.
+        this.clock.runAll();
+        await opening;
+
+        assert.isFalse(icon.bubbleIsVisible());
       });
     });
 

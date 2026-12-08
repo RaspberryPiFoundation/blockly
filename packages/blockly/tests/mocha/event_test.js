@@ -184,6 +184,7 @@ suite('Events', function () {
         const TEST_GROUP_ID = 'testGroup';
         eventUtils.setGroup(TEST_GROUP_ID);
         const event = new Blockly.Events.Click(this.block, null, 'block');
+        eventUtils.setGroup(false);
         assertEventEquals(
           event,
           Blockly.Events.CLICK,

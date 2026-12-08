@@ -11,10 +11,9 @@ Tools](https://raspberrypifoundation.github.io/blockly-samples/examples/develope
 is a web-based developer tool that can help you build
 [custom blocks][add-custom-blocks] and include them in your application.
 
-:::note
+:::warning
 This document is about the newer version of Blockly Developer Tools that
-is compatible with Blockly v10+. If you are looking for the legacy tool, see the
-[legacy documentation][legacy-block-factory].
+is compatible with Blockly v10+. The legacy tool will be removed on July 1, 2027. If you are still using the legacy version, please migrate to the new Blockly Developer Tools. 
 :::
 
 ![Screenshot of the Block Factory showing the toolbox and various output

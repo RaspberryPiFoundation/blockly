@@ -681,5 +681,9 @@
 	"TOOLBOX_SEARCH_PROMPT": "Message shown in the toolbox search flyout before a query has been entered.",
 	"TOOLBOX_SEARCH_NO_RESULTS": "Message shown in the toolbox search flyout when a query matches no blocks.",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "Screen reader announcement when a toolbox search matches exactly one block.",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "Screen reader announcement of how many blocks a toolbox search matched. \n\nParameters:\n* %1 - a number of blocks, which may be zero or greater than one."
+	"TOOLBOX_SEARCH_RESULT_COUNT": "Screen reader announcement of how many blocks a toolbox search matched. \n\nParameters:\n* %1 - a number of blocks, which may be zero or greater than one.",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "Label for the slider that controls the hue of the colour in the HSV colour picker field.",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Label for the slider that controls the saturation of the colour in the HSV colour picker field.",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Label for the slider that controls the brightness of the colour in the HSV colour picker field.",
+	"FIELD_COLOUR_HSV_EYEDROPPER_LABEL": "Label for the button on the HSV colour picker field that allows picking a colour from elsewhere on the screen."
 }

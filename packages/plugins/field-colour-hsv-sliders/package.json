@@ -1,6 +1,6 @@
 {
   "name": "@blockly/field-colour-hsv-sliders",
-  "version": "13.5.0",
+  "version": "13.5.1",
   "description": "A Blockly colour field using HSV sliders.",
   "scripts": {
     "audit-fix": "blockly-scripts auditFix",
@@ -41,17 +41,17 @@
     "src"
   ],
   "dependencies": {
-    "@blockly/field-colour": "^13.5.0"
+    "@blockly/field-colour": "^13.5.1"
   },
   "devDependencies": {
-    "@blockly/dev-scripts": "^13.5.0",
-    "@blockly/dev-tools": "^13.5.0",
+    "@blockly/dev-scripts": "^13.5.1",
+    "@blockly/dev-tools": "^13.5.1",
     "jsdom": "^31.0.1",
     "jsdom-global": "^3.0.2",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "blockly": "^13.5.0"
+    "blockly": "^13.5.1"
   },
   "publishConfig": {
     "access": "public"

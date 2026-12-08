@@ -170,6 +170,7 @@ export class MutatorIcon extends Icon implements IHasBubble {
     if (this.bubbleIsVisible() === visible) return;
 
     await renderManagement.finishQueuedRenders();
+    if (this.sourceBlock.isDeadOrDying()) return;
 
     if (visible) {
       this.miniWorkspaceBubble = new MiniWorkspaceBubble(
@@ -274,8 +275,14 @@ export class MutatorIcon extends Icon implements IHasBubble {
       child.queueRender();
     }
 
-    this.rootBlock.setMovable(false);
-    this.rootBlock.setDeletable(false);
+    // Disable events so we don't add extra events to the undo stack.
+    eventUtils.disable();
+    try {
+      this.rootBlock.setMovable(false);
+      this.rootBlock.setDeletable(false);
+    } finally {
+      eventUtils.enable();
+    }
 
     const flyoutWidth =
       this.miniWorkspaceBubble?.getWorkspace()?.getFlyout()?.getWidth() ?? 0;

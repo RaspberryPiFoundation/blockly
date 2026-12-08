@@ -389,26 +389,30 @@ export function appendInternal(
   if (!existingGroup) {
     eventUtils.setGroup(true);
   }
-  eventUtils.disable();
-
-  const variablesBeforeCreation = workspace.getVariableMap().getAllVariables();
   let block;
   try {
-    block = appendPrivate(state, workspace, {parentConnection, isShadow});
+    const variablesBeforeCreation = workspace
+      .getVariableMap()
+      .getAllVariables();
+    eventUtils.disable();
+    try {
+      block = appendPrivate(state, workspace, {parentConnection, isShadow});
+    } finally {
+      eventUtils.enable();
+    }
+
+    // Fire a VarCreate event for each (if any) new variable created.
+    checkNewVariables(workspace, variablesBeforeCreation);
+
+    if (eventUtils.isEnabled()) {
+      // Block events come after var events, in case they refer to newly created
+      // variables.
+      eventUtils.fire(new (eventUtils.get(EventType.BLOCK_CREATE))(block));
+    }
   } finally {
-    eventUtils.enable();
+    eventUtils.setGroup(existingGroup);
+    eventUtils.setRecordUndo(prevRecordUndo);
   }
-
-  // Fire a VarCreate event for each (if any) new variable created.
-  checkNewVariables(workspace, variablesBeforeCreation);
-
-  if (eventUtils.isEnabled()) {
-    // Block events come after var events, in case they refer to newly created
-    // variables.
-    eventUtils.fire(new (eventUtils.get(EventType.BLOCK_CREATE))(block));
-  }
-  eventUtils.setGroup(existingGroup);
-  eventUtils.setRecordUndo(prevRecordUndo);
 
   // Adding connections to the connection db is expensive. This defers that
   // operation to decrease load time.
