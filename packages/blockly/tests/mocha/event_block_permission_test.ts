@@ -8,6 +8,7 @@ import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {defineStackBlock} from './test_helpers/block_definitions.ts';
 import {
+  DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
@@ -104,7 +105,7 @@ suite('Block Permission Change Events', function () {
   }
 
   test('Opening a mutator does not record permission changes', async function () {
-    const svgWorkspace = Blockly.inject('blocklyDiv');
+    const svgWorkspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
     try {
       const ifBlock = Blockly.serialization.blocks.append(
         {'type': 'controls_if'},
