@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
@@ -12,38 +14,57 @@ import {
   workspaceTeardown,
 } from './test_helpers/setup_teardown.js';
 
+function assertDisplayTextEquals(
+  item: Blockly.ContextMenuRegistry.RegistryItem,
+  scope: Blockly.ContextMenuRegistry.Scope,
+  expected: string,
+) {
+  if (typeof item.displayText === 'function') {
+    assert.equal(item.displayText(scope), expected);
+  } else {
+    assert.equal(item.displayText, expected);
+  }
+}
+
 suite('Context Menu Items', function () {
-  setup(function () {
-    sharedTestSetup.call(this);
+  let workspace: Blockly.WorkspaceSvg;
+  let clock: sinon.SinonFakeTimers;
+  const menuEvent = new PointerEvent('pointerdown');
+  const coordinate = new Blockly.utils.Coordinate(0, 0);
+
+  setup(function (this: Mocha.Context) {
+    ({clock} = sharedTestSetup.call(this));
 
     // Creates a WorkspaceSVG
     const toolbox = document.getElementById('toolbox-categories');
-    this.workspace = Blockly.inject('blocklyDiv', {
+    assert.exists(toolbox);
+    workspace = Blockly.inject('blocklyDiv', {
       ...DEFAULT_INJECT_OPTIONS,
       toolbox: toolbox,
     });
 
-    this.registry = Blockly.ContextMenuRegistry.registry;
-    this.registry.reset();
+    Blockly.ContextMenuRegistry.registry.reset();
     Blockly.ContextMenuItems.registerDefaultOptions();
   });
 
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
 
   suite('Workspace Items', function () {
+    let scope: Blockly.ContextMenuRegistry.Scope;
+
     setup(function () {
-      this.scope = {workspace: this.workspace};
+      scope = {workspace};
     });
 
     suite('undo', function () {
-      setup(function () {
-        this.undoOption = this.registry.getItem('undoWorkspace');
-      });
+      const undoOption =
+        Blockly.ContextMenuRegistry.registry.getItem('undoWorkspace');
+      assert.exists(undoOption);
 
       test('Disabled when nothing to undo', function () {
-        const precondition = this.undoOption.preconditionFn(this.scope);
+        const precondition = undoOption.preconditionFn?.(scope, menuEvent);
         assert.equal(
           precondition,
           'disabled',
@@ -53,9 +74,9 @@ suite('Context Menu Items', function () {
 
       test('Enabled when something to undo', function () {
         // Create a new block, which should be undoable.
-        this.workspace.newBlock('text');
-        this.clock.runAll();
-        const precondition = this.undoOption.preconditionFn(this.scope);
+        workspace.newBlock('text');
+        clock.runAll();
+        const precondition = undoOption.preconditionFn?.(scope, menuEvent);
         assert.equal(
           precondition,
           'enabled',
@@ -64,32 +85,32 @@ suite('Context Menu Items', function () {
       });
 
       test('Undoes adding a new block', function () {
-        this.workspace.newBlock('text');
-        this.clock.runAll();
-        assert.equal(this.workspace.getTopBlocks(false).length, 1);
-        this.undoOption.callback(this.scope);
+        workspace.newBlock('text');
+        clock.runAll();
+        assert.equal(workspace.getTopBlocks(false).length, 1);
+        undoOption.callback?.(scope, menuEvent, menuEvent, coordinate);
         assert.equal(
-          this.workspace.getTopBlocks(false).length,
+          workspace.getTopBlocks(false).length,
           0,
           'Should be no blocks after undo',
         );
       });
 
       test('Has correct label', function () {
-        assert.equal(this.undoOption.displayText(), 'Undo');
+        assertDisplayTextEquals(undoOption, scope, 'Undo');
       });
     });
 
     suite('Redo', function () {
-      setup(function () {
-        this.redoOption = this.registry.getItem('redoWorkspace');
-      });
+      const redoOption =
+        Blockly.ContextMenuRegistry.registry.getItem('redoWorkspace');
+      assert.exists(redoOption);
 
       test('Disabled when nothing to redo', function () {
         // Create a new block. There should be something to undo, but not redo.
-        this.workspace.newBlock('text');
-        this.clock.runAll();
-        const precondition = this.redoOption.preconditionFn(this.scope);
+        workspace.newBlock('text');
+        clock.runAll();
+        const precondition = redoOption.preconditionFn?.(scope, menuEvent);
         assert.equal(
           precondition,
           'disabled',
@@ -99,10 +120,10 @@ suite('Context Menu Items', function () {
 
       test('Enabled when something to redo', function () {
         // Create a new block, then undo it, which means there is something to redo.
-        this.workspace.newBlock('text');
-        this.clock.runAll();
-        this.workspace.undo();
-        const precondition = this.redoOption.preconditionFn(this.scope);
+        workspace.newBlock('text');
+        clock.runAll();
+        workspace.undo();
+        const precondition = redoOption.preconditionFn?.(scope, menuEvent);
         assert.equal(
           precondition,
           'enabled',
@@ -112,34 +133,38 @@ suite('Context Menu Items', function () {
 
       test('Redoes adding new block', function () {
         // Add a new block, then undo it, then redo it.
-        this.workspace.newBlock('text');
-        this.clock.runAll();
-        this.workspace.undo();
-        assert.equal(this.workspace.getTopBlocks(false).length, 0);
-        this.redoOption.callback(this.scope);
+        workspace.newBlock('text');
+        clock.runAll();
+        workspace.undo();
+        assert.equal(workspace.getTopBlocks(false).length, 0);
+        redoOption.callback?.(scope, menuEvent, menuEvent, coordinate);
         assert.equal(
-          this.workspace.getTopBlocks(false).length,
+          workspace.getTopBlocks(false).length,
           1,
           'Should be 1 block after redo',
         );
       });
 
       test('Has correct label', function () {
-        assert.equal(this.redoOption.displayText(), 'Redo');
+        assertDisplayTextEquals(redoOption, scope, 'Redo');
       });
     });
 
     suite('Cleanup', function () {
+      const cleanupOption =
+        Blockly.ContextMenuRegistry.registry.getItem('cleanWorkspace');
+      assert.exists(cleanupOption);
+      let cleanUpStub: sinon.SinonStub;
+
       setup(function () {
-        this.cleanupOption = this.registry.getItem('cleanWorkspace');
-        this.cleanUpStub = sinon.stub(this.workspace, 'cleanUp');
+        cleanUpStub = sinon.stub(workspace, 'cleanUp');
       });
 
       test('Enabled when multiple blocks', function () {
-        this.workspace.newBlock('text');
-        this.workspace.newBlock('text');
+        workspace.newBlock('text');
+        workspace.newBlock('text');
         assert.equal(
-          this.cleanupOption.preconditionFn(this.scope),
+          cleanupOption.preconditionFn?.(scope, menuEvent),
           'enabled',
           'Should be enabled if there are multiple blocks',
         );
@@ -147,65 +172,66 @@ suite('Context Menu Items', function () {
 
       test('Disabled when no blocks', function () {
         assert.equal(
-          this.cleanupOption.preconditionFn(this.scope),
+          cleanupOption.preconditionFn?.(scope, menuEvent),
           'disabled',
           'Should be disabled if there are no blocks',
         );
       });
 
       test('Hidden when not movable', function () {
-        sinon.stub(this.workspace, 'isMovable').returns(false);
+        sinon.stub(workspace, 'isMovable').returns(false);
         assert.equal(
-          this.cleanupOption.preconditionFn(this.scope),
+          cleanupOption.preconditionFn?.(scope, menuEvent),
           'hidden',
           'Should be hidden if the workspace is not movable',
         );
       });
 
       test('Calls workspace cleanUp', function () {
-        this.cleanupOption.callback(this.scope);
-        sinon.assert.calledOnce(this.cleanUpStub);
+        cleanupOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        sinon.assert.calledOnce(cleanUpStub);
       });
 
       test('Has correct label', function () {
-        assert.equal(this.cleanupOption.displayText(), 'Clean up Blocks');
+        assertDisplayTextEquals(cleanupOption, scope, 'Clean up Blocks');
       });
     });
 
     suite('Collapse', function () {
-      setup(function () {
-        this.collapseOption = this.registry.getItem('collapseWorkspace');
-      });
+      const collapseOption =
+        Blockly.ContextMenuRegistry.registry.getItem('collapseWorkspace');
+      assert.exists(collapseOption);
 
       test('Enabled when uncollapsed blocks', function () {
-        this.workspace.newBlock('text');
-        const block2 = this.workspace.newBlock('text');
+        workspace.newBlock('text');
+        const block2 = workspace.newBlock('text');
         block2.setCollapsed(true);
         assert.equal(
-          this.collapseOption.preconditionFn(this.scope),
+          collapseOption.preconditionFn?.(scope, menuEvent),
           'enabled',
           'Should be enabled when any blocks are expanded',
         );
       });
 
       test('Disabled when all blocks collapsed', function () {
-        this.workspace.newBlock('text').setCollapsed(true);
+        workspace.newBlock('text').setCollapsed(true);
         assert.equal(
-          this.collapseOption.preconditionFn(this.scope),
+          collapseOption.preconditionFn?.(scope, menuEvent),
           'disabled',
           'Should be disabled when no blocks are expanded',
         );
       });
 
-      test('Hidden when no collapse option', function () {
-        const workspaceWithOptions = new Blockly.Workspace(
-          new Blockly.Options({collapse: false}),
-        );
-        this.scope.workspace = workspaceWithOptions;
+      test('Hidden when no collapse option', function (this: Mocha.Context) {
+        const workspaceWithOptions = Blockly.inject('blocklyDiv', {
+          ...DEFAULT_INJECT_OPTIONS,
+          collapse: false,
+        });
+        scope.workspace = workspaceWithOptions;
 
         try {
           assert.equal(
-            this.collapseOption.preconditionFn(this.scope),
+            collapseOption.preconditionFn?.(scope, menuEvent),
             'hidden',
             'Should be hidden if collapse is disabled in options',
           );
@@ -216,15 +242,15 @@ suite('Context Menu Items', function () {
 
       test('Collapses all blocks', function () {
         // All blocks should be collapsed, even if some already were.
-        const block1 = this.workspace.newBlock('text');
-        const block2 = this.workspace.newBlock('text');
+        const block1 = workspace.newBlock('text');
+        const block2 = workspace.newBlock('text');
         // Need to render block to properly collapse it.
         block1.initSvg();
         block1.render();
         block1.setCollapsed(true);
 
-        this.collapseOption.callback(this.scope);
-        this.clock.runAll();
+        collapseOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        clock.runAll();
 
         assert.isTrue(
           block1.isCollapsed(),
@@ -237,45 +263,46 @@ suite('Context Menu Items', function () {
       });
 
       test('Has correct label', function () {
-        assert.equal(this.collapseOption.displayText(), 'Collapse Blocks');
+        assertDisplayTextEquals(collapseOption, scope, 'Collapse Blocks');
       });
     });
 
     suite('Expand', function () {
-      setup(function () {
-        this.expandOption = this.registry.getItem('expandWorkspace');
-      });
+      const expandOption =
+        Blockly.ContextMenuRegistry.registry.getItem('expandWorkspace');
+      assert.exists(expandOption);
 
       test('Enabled when collapsed blocks', function () {
-        this.workspace.newBlock('text');
-        const block2 = this.workspace.newBlock('text');
+        workspace.newBlock('text');
+        const block2 = workspace.newBlock('text');
         block2.setCollapsed(true);
 
         assert.equal(
-          this.expandOption.preconditionFn(this.scope),
+          expandOption.preconditionFn?.(scope, menuEvent),
           'enabled',
           'Should be enabled when any blocks are collapsed',
         );
       });
 
       test('Disabled when no collapsed blocks', function () {
-        this.workspace.newBlock('text');
+        workspace.newBlock('text');
         assert.equal(
-          this.expandOption.preconditionFn(this.scope),
+          expandOption.preconditionFn?.(scope, menuEvent),
           'disabled',
           'Should be disabled when no blocks are collapsed',
         );
       });
 
-      test('Hidden when no collapse option', function () {
-        const workspaceWithOptions = new Blockly.Workspace(
-          new Blockly.Options({collapse: false}),
-        );
-        this.scope.workspace = workspaceWithOptions;
+      test('Hidden when no collapse option', function (this: Mocha.Context) {
+        const workspaceWithOptions = Blockly.inject('blocklyDiv', {
+          ...DEFAULT_INJECT_OPTIONS,
+          collapse: false,
+        });
+        scope.workspace = workspaceWithOptions;
 
         try {
           assert.equal(
-            this.expandOption.preconditionFn(this.scope),
+            expandOption.preconditionFn?.(scope, menuEvent),
             'hidden',
             'Should be hidden if collapse is disabled in options',
           );
@@ -286,15 +313,15 @@ suite('Context Menu Items', function () {
 
       test('Expands all blocks', function () {
         // All blocks should be expanded, even if some already were.
-        const block1 = this.workspace.newBlock('text');
-        const block2 = this.workspace.newBlock('text');
+        const block1 = workspace.newBlock('text');
+        const block2 = workspace.newBlock('text');
         // Need to render block to properly collapse it.
         block2.initSvg();
         block2.render();
         block2.setCollapsed(true);
 
-        this.expandOption.callback(this.scope);
-        this.clock.runAll();
+        expandOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        clock.runAll();
 
         assert.isFalse(
           block1.isCollapsed(),
@@ -307,22 +334,28 @@ suite('Context Menu Items', function () {
       });
 
       test('Has correct label', function () {
-        assert.equal(this.expandOption.displayText(), 'Expand Blocks');
+        assertDisplayTextEquals(expandOption, scope, 'Expand Blocks');
       });
     });
 
     suite('Delete', function () {
-      setup(function () {
-        this.deleteOption = this.registry.getItem('workspaceDelete');
-      });
+      const deleteOption =
+        Blockly.ContextMenuRegistry.registry.getItem('workspaceDelete');
+      assert.exists(deleteOption);
 
       test('Enabled when blocks to delete', function () {
-        this.workspace.newBlock('text');
-        assert.equal(this.deleteOption.preconditionFn(this.scope), 'enabled');
+        workspace.newBlock('text');
+        assert.equal(
+          deleteOption.preconditionFn?.(scope, menuEvent),
+          'enabled',
+        );
       });
 
       test('Disabled when no blocks to delete', function () {
-        assert.equal(this.deleteOption.preconditionFn(this.scope), 'disabled');
+        assert.equal(
+          deleteOption.preconditionFn?.(scope, menuEvent),
+          'disabled',
+        );
       });
 
       test('Deletes all blocks after confirming', function () {
@@ -333,12 +366,12 @@ suite('Context Menu Items', function () {
           callback(true);
         });
 
-        this.workspace.newBlock('text');
-        this.workspace.newBlock('text');
-        this.deleteOption.callback(this.scope);
-        this.clock.runAll();
+        workspace.newBlock('text');
+        workspace.newBlock('text');
+        deleteOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        clock.runAll();
         assert.equal(callCount, 1);
-        assert.equal(this.workspace.getTopBlocks(false).length, 0);
+        assert.equal(workspace.getTopBlocks(false).length, 0);
 
         Blockly.dialog.setConfirm();
       });
@@ -351,122 +384,123 @@ suite('Context Menu Items', function () {
           callback(false);
         });
 
-        this.workspace.newBlock('text');
-        this.workspace.newBlock('text');
-        this.deleteOption.callback(this.scope);
-        this.clock.runAll();
+        workspace.newBlock('text');
+        workspace.newBlock('text');
+        deleteOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        clock.runAll();
         assert.equal(callCount, 1);
-        assert.equal(this.workspace.getTopBlocks(false).length, 2);
+        assert.equal(workspace.getTopBlocks(false).length, 2);
 
         Blockly.dialog.setConfirm();
       });
 
       test('No dialog for single block', function () {
         const confirmStub = sinon.stub(window, 'confirm');
-        this.workspace.newBlock('text');
-        this.deleteOption.callback(this.scope);
-        this.clock.runAll();
+        workspace.newBlock('text');
+        deleteOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        clock.runAll();
 
         sinon.assert.notCalled(confirmStub);
-        assert.equal(this.workspace.getTopBlocks(false).length, 0);
+        assert.equal(workspace.getTopBlocks(false).length, 0);
 
         confirmStub.restore();
       });
 
       test('Has correct label for multiple blocks', function () {
-        this.workspace.newBlock('text');
-        this.workspace.newBlock('text');
+        workspace.newBlock('text');
+        workspace.newBlock('text');
 
-        assert.equal(
-          this.deleteOption.displayText(this.scope),
-          'Delete 2 Blocks',
-        );
+        assertDisplayTextEquals(deleteOption, scope, 'Delete 2 Blocks');
       });
 
       test('Has correct label for single block', function () {
-        this.workspace.newBlock('text');
-        assert.equal(this.deleteOption.displayText(this.scope), 'Delete Block');
+        workspace.newBlock('text');
+        assertDisplayTextEquals(deleteOption, scope, 'Delete Block');
       });
     });
 
     suite('Separators', function () {
       setup(function () {
-        this.registry.reset();
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.reset();
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 0,
           id: 'a',
-          preconditionFn: () => {},
+          preconditionFn: () => 'enabled',
           displayText: 'a',
           callback: () => {},
         });
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 2,
           id: 'b',
-          preconditionFn: () => {},
+          preconditionFn: () => 'enabled',
           displayText: 'b',
           callback: () => {},
         });
       });
 
       test('are hidden when precondition returns hidden', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'hidden',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 2);
         assert.isTrue(items.every((item) => !('separator' in item)));
       });
 
       test('are included when precondition returns enabled', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'enabled',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
 
       test('are included when precondition returns disabled', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'disabled',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
 
       test('are included when there is no precondition', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
@@ -474,194 +508,210 @@ suite('Context Menu Items', function () {
   });
 
   suite('Block Items', function () {
+    let scope: {block: Blockly.BlockSvg};
+    let block: Blockly.BlockSvg;
+
     setup(function () {
-      this.block = this.workspace.newBlock('text');
-      this.scope = {block: this.block};
+      block = workspace.newBlock('text');
+      scope = {block};
     });
 
     suite('Duplicate', function () {
-      setup(function () {
-        this.duplicateOption = this.registry.getItem('blockDuplicate');
-      });
+      const duplicateOption =
+        Blockly.ContextMenuRegistry.registry.getItem('blockDuplicate');
+      assert.exists(duplicateOption);
 
       test('Enabled when block is duplicatable', function () {
         // Block is duplicatable by default
         assert.equal(
-          this.duplicateOption.preconditionFn(this.scope),
+          duplicateOption.preconditionFn?.(scope, menuEvent),
           'enabled',
         );
       });
 
       test('Disabled when block is not dupicatable', function () {
-        sinon.stub(this.block, 'isDuplicatable').returns(false);
+        sinon.stub(block, 'isDuplicatable').returns(false);
         assert.equal(
-          this.duplicateOption.preconditionFn(this.scope),
+          duplicateOption.preconditionFn?.(scope, menuEvent),
           'disabled',
         );
       });
 
       test('Hidden when in flyout', function () {
-        this.block.isInFlyout = true;
-        assert.equal(this.duplicateOption.preconditionFn(this.scope), 'hidden');
+        block.isInFlyout = true;
+        assert.equal(
+          duplicateOption.preconditionFn?.(scope, menuEvent),
+          'hidden',
+        );
       });
 
       test('the block is duplicated', function () {
-        this.duplicateOption.callback(this.scope);
+        duplicateOption.callback?.(scope, menuEvent, menuEvent, coordinate);
         assert.equal(
-          this.workspace.getTopBlocks(false).length,
+          workspace.getTopBlocks(false).length,
           2,
           'Expected a second block',
         );
       });
 
       test('Has correct label', function () {
-        assert.equal(this.duplicateOption.displayText(), 'Duplicate');
+        assertDisplayTextEquals(duplicateOption, scope, 'Duplicate');
       });
     });
 
     suite('Comment', function () {
-      setup(function () {
-        this.commentOption = this.registry.getItem('blockComment');
-      });
+      const commentOption =
+        Blockly.ContextMenuRegistry.registry.getItem('blockComment');
+      assert.exists(commentOption);
 
       test('Enabled for normal block', function () {
-        assert.equal(this.commentOption.preconditionFn(this.scope), 'enabled');
+        assert.equal(
+          commentOption.preconditionFn?.(scope, menuEvent),
+          'enabled',
+        );
       });
 
       test('Hidden for collapsed block', function () {
         // Must render block to collapse it properly.
-        this.block.initSvg();
-        this.block.render();
-        this.block.setCollapsed(true);
+        block.initSvg();
+        block.render();
+        block.setCollapsed(true);
 
-        assert.equal(this.commentOption.preconditionFn(this.scope), 'hidden');
+        assert.equal(
+          commentOption.preconditionFn?.(scope, menuEvent),
+          'hidden',
+        );
       });
 
       test('Creates comment if one did not exist', function () {
         assert.isUndefined(
-          this.block.getIcon(Blockly.icons.CommentIcon.TYPE),
+          block.getIcon(Blockly.icons.CommentIcon.TYPE),
           'New block should not have a comment',
         );
-        this.commentOption.callback(this.scope);
-        assert.exists(this.block.getIcon(Blockly.icons.CommentIcon.TYPE));
+        commentOption.callback?.(scope, menuEvent, menuEvent, coordinate);
+        assert.exists(block.getIcon(Blockly.icons.CommentIcon.TYPE));
         assert.isEmpty(
-          this.block.getCommentText(),
+          block.getCommentText(),
           'Block should have empty comment text',
         );
       });
 
       test('Removes comment if block had one', function () {
-        this.block.setCommentText('Test comment');
-        this.commentOption.callback(this.scope);
+        block.setCommentText('Test comment');
+        commentOption.callback?.(scope, menuEvent, menuEvent, coordinate);
         assert.isNull(
-          this.block.getCommentText(),
+          block.getCommentText(),
           'Block should not have comment after removal',
         );
       });
 
       test('Has correct label for add comment', function () {
-        assert.equal(this.commentOption.displayText(this.scope), 'Add Comment');
+        assertDisplayTextEquals(commentOption, scope, 'Add Comment');
       });
 
       test('Has correct label for remove comment', function () {
-        this.block.setCommentText('Test comment');
-        assert.equal(
-          this.commentOption.displayText(this.scope),
-          'Remove Comment',
-        );
+        block.setCommentText('Test comment');
+        assertDisplayTextEquals(commentOption, scope, 'Remove Comment');
       });
     });
 
     suite('Inline Variables', function () {
-      setup(function () {
-        this.inlineOption = this.registry.getItem('blockInline');
-      });
+      const inlineOption =
+        Blockly.ContextMenuRegistry.registry.getItem('blockInline');
+      assert.exists(inlineOption);
 
       test('Enabled when inputs to inline', function () {
-        this.block.appendValueInput('test1');
-        this.block.appendValueInput('test2');
-        assert.equal(this.inlineOption.preconditionFn(this.scope), 'enabled');
+        block.appendValueInput('test1');
+        block.appendValueInput('test2');
+        assert.equal(
+          inlineOption.preconditionFn?.(scope, menuEvent),
+          'enabled',
+        );
       });
     });
 
     suite('Separators', function () {
       setup(function () {
-        this.registry.reset();
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.reset();
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 0,
           id: 'a',
-          preconditionFn: () => {},
+          preconditionFn: () => 'enabled',
           displayText: 'a',
           callback: () => {},
         });
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 2,
           id: 'b',
-          preconditionFn: () => {},
+          preconditionFn: () => 'enabled',
           displayText: 'b',
           callback: () => {},
         });
       });
 
       test('are hidden when precondition returns hidden', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'hidden',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 2);
         assert.isTrue(items.every((item) => !('separator' in item)));
       });
 
       test('are included when precondition returns enabled', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'enabled',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
 
       test('are included when precondition returns disabled', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           preconditionFn: () => 'disabled',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
 
       test('are included when there is no precondition', function () {
-        this.registry.register({
+        Blockly.ContextMenuRegistry.registry.register({
           weight: 1,
           id: 'separator',
           separator: true,
         });
 
-        const items = this.registry.getContextMenuOptions(
-          this.scope,
-          new Event('pointerdown'),
-        );
+        const items =
+          Blockly.ContextMenuRegistry.registry.getContextMenuOptions(
+            scope,
+            new Event('pointerdown'),
+          );
         assert.equal(items.length, 3);
         assert.isTrue('separator' in items[1]);
       });
