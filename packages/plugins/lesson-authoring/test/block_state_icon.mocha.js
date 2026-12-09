@@ -50,21 +50,6 @@ suite('Block state indicators', function () {
     assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
   });
 
-  test('starts turned off when asked', function () {
-    const block = this.workspace.newBlock('math_number');
-    block.setMovable(false);
-    new BlockStateIndicators(this.workspace, {enabled: false});
-    assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
-  });
-
-  test('removes icons when turned off', function () {
-    const block = this.workspace.newBlock('math_number');
-    block.setEditable(false);
-    const indicators = new BlockStateIndicators(this.workspace);
-    indicators.setEnabled(false);
-    assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
-  });
-
   test('loaded blocks get icons', function () {
     new BlockStateIndicators(this.workspace);
     Blockly.serialization.workspaces.load(
@@ -145,11 +130,28 @@ suite('Block state indicators', function () {
     });
   });
 
-  test('state changes are ignored while turned off', function () {
-    const block = this.workspace.newBlock('math_number');
-    new BlockStateIndicators(this.workspace, {enabled: false});
-    block.setMovable(false);
-    this.clock.runAll();
-    assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
+  suite('turning on and off', function () {
+    test('starts turned off when asked', function () {
+      const block = this.workspace.newBlock('math_number');
+      block.setMovable(false);
+      new BlockStateIndicators(this.workspace, {enabled: false});
+      assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
+    });
+
+    test('removes icons when turned off', function () {
+      const block = this.workspace.newBlock('math_number');
+      block.setEditable(false);
+      const indicators = new BlockStateIndicators(this.workspace);
+      indicators.setEnabled(false);
+      assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
+    });
+
+    test('state changes are ignored while turned off', function () {
+      const block = this.workspace.newBlock('math_number');
+      new BlockStateIndicators(this.workspace, {enabled: false});
+      block.setMovable(false);
+      this.clock.runAll();
+      assert.isFalse(block.hasIcon(BlockStateIcon.TYPE));
+    });
   });
 });

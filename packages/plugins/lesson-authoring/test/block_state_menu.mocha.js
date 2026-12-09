@@ -136,7 +136,7 @@ suite('Lesson authoring context menu', function () {
       this.workspace.clearUndo();
 
       const item = getItem('lessonAllBlocksMovable');
-      assert.equal(item.displayText(this.scope), 'Make ALL blocks immovable');
+      assert.equal(item.displayText(this.scope), 'Make all blocks immovable');
       this.runItem('lessonAllBlocksMovable', this.scope);
       assert.isFalse(this.first.isOwnMovable());
       assert.isFalse(this.second.isOwnMovable());
@@ -149,7 +149,7 @@ suite('Lesson authoring context menu', function () {
     test('unlocks every block when all are locked', function () {
       this.runItem('lessonAllBlocksDeletable', this.scope);
       const item = getItem('lessonAllBlocksDeletable');
-      assert.equal(item.displayText(this.scope), 'Make ALL blocks deletable');
+      assert.equal(item.displayText(this.scope), 'Make all blocks deletable');
 
       this.runItem('lessonAllBlocksDeletable', this.scope);
       assert.isTrue(this.first.isOwnDeletable());
@@ -187,10 +187,26 @@ suite('Lesson authoring context menu', function () {
           TEXT: {block: {type: 'variables_get', fields: {VAR: {name: 'x'}}}},
         },
       }).getInputTargetBlock('TEXT');
+      const inStatementInput = this.append({
+        type: 'controls_if',
+        inputs: {DO0: {block: {type: 'text_print'}}},
+      }).getInputTargetBlock('DO0');
+      const onNextConnection = this.append({
+        type: 'text_print',
+        next: {block: {type: 'text_print'}},
+      }).getNextBlock();
 
       assert.equal(precondition('lessonMakeShadow', topLevel), 'hidden');
       assert.equal(precondition('lessonMakeShadow', withRealChild), 'hidden');
       assert.equal(precondition('lessonMakeShadow', withVariable), 'hidden');
+      assert.equal(
+        precondition('lessonMakeShadow', inStatementInput),
+        'hidden',
+      );
+      assert.equal(
+        precondition('lessonMakeShadow', onNextConnection),
+        'hidden',
+      );
     });
 
     test('turns a connected block into a shadow, and can be undone', function () {
@@ -238,7 +254,7 @@ suite('Lesson authoring context menu', function () {
       assert.isTrue(block.getInputTargetBlock('TEXT').isShadow());
     });
 
-    test('unplugs a block covering the shadow', function () {
+    test('is hidden when every shadow is covered by a real block', function () {
       const block = this.append({
         type: 'text_print',
         inputs: {
@@ -248,13 +264,7 @@ suite('Lesson authoring context menu', function () {
           },
         },
       });
-      const covering = block.getInputTargetBlock('TEXT');
-
-      this.runItem('lessonMakeShadowsReal', {block});
-      assert.isNull(covering.getParent());
-      const child = block.getInputTargetBlock('TEXT');
-      assert.equal(child.type, 'text');
-      assert.isFalse(child.isShadow());
+      assert.equal(precondition('lessonMakeShadowsReal', block), 'hidden');
     });
   });
 

@@ -83,9 +83,9 @@ function registerAllDeletable() {
       if (
         getNonShadowBlocks(workspace).every((block) => !block.isOwnDeletable())
       ) {
-        return 'Make ALL blocks deletable';
+        return 'Make all blocks deletable';
       }
-      return 'Make ALL blocks undeletable';
+      return 'Make all blocks undeletable';
     },
     preconditionFn(scope: Blockly.ContextMenuRegistry.Scope) {
       const workspace = scope.workspace;
@@ -173,9 +173,9 @@ function registerAllEditable() {
         throw new Error('No workspace in scope for context menu item');
       }
       if (workspace.getAllBlocks().every((block) => !block.isOwnEditable())) {
-        return 'Make ALL blocks editable';
+        return 'Make all blocks editable';
       }
-      return 'Make ALL blocks uneditable';
+      return 'Make all blocks uneditable';
     },
     preconditionFn(scope: Blockly.ContextMenuRegistry.Scope) {
       const workspace = scope.workspace;
@@ -259,9 +259,9 @@ function registerAllMovable() {
       if (
         getNonShadowBlocks(workspace).every((block) => !block.isOwnMovable())
       ) {
-        return 'Make ALL blocks movable';
+        return 'Make all blocks movable';
       }
-      return 'Make ALL blocks immovable';
+      return 'Make all blocks immovable';
     },
     preconditionFn(scope: Blockly.ContextMenuRegistry.Scope) {
       const workspace = scope.workspace;
@@ -313,6 +313,19 @@ function getShadowInputConnections(block: Blockly.Block) {
         connection.type === Blockly.ConnectionType.INPUT_VALUE &&
         !!connection.getShadowState(true),
     );
+}
+
+/**
+ * Returns the value input connections of a block whose shadow is visible, not
+ * covered by a real block.
+ *
+ * @param block The parent block.
+ * @returns The connections with a visible shadow.
+ */
+function getVisibleShadowConnections(block: Blockly.Block) {
+  return getShadowInputConnections(block).filter(
+    (connection) => !!connection.targetBlock()?.isShadow(),
+  );
 }
 
 /**
@@ -372,14 +385,14 @@ function registerMakeShadow() {
 }
 
 /**
- * Option to turn a block's shadows into real blocks. Any real block covering a
- * shadow is unplugged to make room, and the shadow state is removed.
+ * Option to turn a block's visible shadows into real blocks, removing their
+ * shadow state. Shadows covered by a real block are left as they are.
  */
 function registerMakeShadowsReal() {
   const makeShadowsRealOption: Blockly.ContextMenuRegistry.RegistryItem = {
     displayText(scope: Blockly.ContextMenuRegistry.Scope) {
       const count = scope.block
-        ? getShadowInputConnections(scope.block).length
+        ? getVisibleShadowConnections(scope.block).length
         : 0;
       return `Make ${count} shadow block${count === 1 ? '' : 's'} real`;
     },
@@ -388,7 +401,7 @@ function registerMakeShadowsReal() {
       if (
         block &&
         !block.isInFlyout &&
-        getShadowInputConnections(block).length
+        getVisibleShadowConnections(block).length
       ) {
         return 'enabled';
       }
@@ -400,17 +413,14 @@ function registerMakeShadowsReal() {
         return;
       }
       executeInEventGroup(() => {
-        for (const connection of getShadowInputConnections(block)) {
+        for (const connection of getVisibleShadowConnections(block)) {
           const state = connection.getShadowState(true);
           if (!state) {
             continue;
           }
-          // Clear the shadow first, so that unplugging a covering block does
-          // not respawn it.
+          // Clearing the shadow state disposes the visible shadow, leaving the
+          // input empty for the real block.
           connection.setShadowState(null);
-          const coveringBlock = connection.targetBlock();
-          coveringBlock?.unplug();
-
           const realBlock = Blockly.serialization.blocks.append(
             state,
             block.workspace,
@@ -420,8 +430,6 @@ function registerMakeShadowsReal() {
           if (childConnection) {
             connection.connect(childConnection);
           }
-          // Move the unplugged block so it isn't hidden behind the new one.
-          coveringBlock?.bumpNeighbours();
         }
       });
     },

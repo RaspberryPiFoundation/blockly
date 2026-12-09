@@ -21,13 +21,13 @@
     "blockly-plugin",
     "lesson-authoring"
   ],
-  "homepage": "https://github.com/mikeharv/blockly/tree/lesson-editor-prototype/packages/plugins/lesson-authoring#readme",
+  "homepage": "https://github.com/RaspberryPiFoundation/blockly/tree/main/packages/plugins/lesson-authoring#readme",
   "bugs": {
-    "url": "https://github.com/mikeharv/blockly/issues"
+    "url": "https://github.com/RaspberryPiFoundation/blockly/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/mikeharv/blockly.git",
+    "url": "https://github.com/RaspberryPiFoundation/blockly.git",
     "directory": "packages/plugins/lesson-authoring"
   },
   "license": "Apache-2.0",
