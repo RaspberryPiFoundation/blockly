@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
   sharedTestSetup,
@@ -12,31 +13,32 @@ import {
 import {assertNoWarnings, assertWarnings} from './test_helpers/warnings.js';
 
 suite('JSON Block Definitions', function () {
-  setup(function () {
+  let workspace: Blockly.Workspace;
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
-    this.workspace = new Blockly.Workspace();
+    workspace = new Blockly.Workspace();
   });
 
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
 
   suite('defineBlocksWithJsonArray', function () {
     test('Basic block', function () {
       /**  Ensure a block can be instantiated from a JSON definition.  */
       const BLOCK_TYPE = 'test_json_minimal';
-      let block;
+
       assertNoWarnings(() => {
         Blockly.defineBlocksWithJsonArray([
           {
             'type': BLOCK_TYPE,
           },
         ]);
-        block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+        const block = new Blockly.Block(workspace, BLOCK_TYPE);
+        assert.exists(block);
+        assert.equal(BLOCK_TYPE, block.type);
       });
-
-      assert.isNotNull(block);
-      assert.equal(BLOCK_TYPE, block.type);
     });
 
     test('Null or undefined type id', function () {
@@ -139,7 +141,7 @@ suite('JSON Block Definitions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+      const block = new Blockly.Block(workspace, BLOCK_TYPE);
       assert.equal(block.inputList.length, 1);
       assert.equal(block.inputList[0].fieldRow.length, 1);
       const textField = block.inputList[0].fieldRow[0];
@@ -160,7 +162,7 @@ suite('JSON Block Definitions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+      const block = new Blockly.Block(workspace, BLOCK_TYPE);
       assert.equal(block.inputList.length, 2);
 
       assert.equal(block.inputList[0].fieldRow.length, 1);
@@ -187,7 +189,7 @@ suite('JSON Block Definitions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+      const block = new Blockly.Block(workspace, BLOCK_TYPE);
       assert.equal(block.inputList.length, 1);
       assert.equal(block.inputList[0].fieldRow.length, 1);
       const textField = block.inputList[0].fieldRow[0];
@@ -219,12 +221,12 @@ suite('JSON Block Definitions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+      const block = new Blockly.Block(workspace, BLOCK_TYPE);
       assert.equal(block.inputList.length, 1);
       assert.equal(block.inputList[0].fieldRow.length, 1);
       const dropdown = block.inputList[0].fieldRow[0];
       assert.equal(dropdown, block.getField(FIELD_NAME));
-      assert.equal(Blockly.FieldDropdown, dropdown.constructor);
+      assert.instanceOf(dropdown, Blockly.FieldDropdown);
       assert.equal(VALUE0, dropdown.getValue());
 
       const options = dropdown.getOptions();
@@ -271,15 +273,18 @@ suite('JSON Block Definitions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, BLOCK_TYPE);
+      const block = new Blockly.Block(workspace, BLOCK_TYPE);
       assert.equal(block.inputList.length, 1);
       assert.equal(block.inputList[0].fieldRow.length, 1);
       const dropdown = block.inputList[0].fieldRow[0];
       assert.equal(dropdown, block.getField(FIELD_NAME));
-      assert.equal(Blockly.FieldDropdown, dropdown.constructor);
+      assert.instanceOf(dropdown, Blockly.FieldDropdown);
       assert.equal(VALUE0, dropdown.getValue());
 
-      function assertImageEquals(actualImage, expectedImage) {
+      function assertImageEquals(
+        actualImage: Blockly.ImageProperties,
+        expectedImage: Blockly.ImageProperties,
+      ) {
         assert.equal(actualImage.width, expectedImage.width);
         assert.equal(actualImage.height, expectedImage.height);
         assert.equal(actualImage.src, expectedImage.src);
@@ -287,11 +292,21 @@ suite('JSON Block Definitions', function () {
 
       const options = dropdown.getOptions();
       const image0 = options[0][0];
+      assert.notInstanceOf(image0, HTMLElement);
+      if (typeof image0 === 'string') {
+        assert.fail();
+        return;
+      }
       assertImageEquals(IMAGE0, image0);
       assert.equal(IMAGE0.alt, image0.alt);
       assert.equal(options[0][1], VALUE0);
 
       const image1 = options[1][0];
+      assert.notInstanceOf(image1, HTMLElement);
+      if (typeof image1 === 'string') {
+        assert.fail();
+        return;
+      }
       assertImageEquals(IMAGE1, image1);
       assert.equal(image1.alt, IMAGE1_ALT_TEXT); // Via Msg reference
       assert.equal(VALUE1, options[1][1]);
