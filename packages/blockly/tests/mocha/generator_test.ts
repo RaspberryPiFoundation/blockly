@@ -11,47 +11,62 @@ import {LuaGenerator} from '#generators/lua/lua_generator.js';
 import {PhpGenerator} from '#generators/php/php_generator.js';
 import {PythonGenerator} from '#generators/python/python_generator.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
 
+type GenericGenerator =
+  | DartGenerator
+  | JavascriptGenerator
+  | LuaGenerator
+  | PhpGenerator
+  | PythonGenerator;
+
 suite('Generator', function () {
-  setup(function () {
+  let workspace: Blockly.Workspace;
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
-    this.workspace = new Blockly.Workspace();
+    workspace = new Blockly.Workspace();
   });
 
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
 
   suite('prefix', function () {
+    let generator: Blockly.CodeGenerator;
+
     setup(function () {
-      this.generator = new Blockly.CodeGenerator('INTERCAL');
+      generator = new Blockly.CodeGenerator('INTERCAL');
     });
 
     test('Nothing', function () {
-      assert.equal(this.generator.prefixLines('', ''), '');
+      assert.equal(generator.prefixLines('', ''), '');
     });
 
     test('One word', function () {
-      assert.equal(this.generator.prefixLines('Hello', '@'), '@Hello');
+      assert.equal(generator.prefixLines('Hello', '@'), '@Hello');
     });
 
     test('One line', function () {
-      assert.equal(this.generator.prefixLines('Hello\n', '12'), '12Hello\n');
+      assert.equal(generator.prefixLines('Hello\n', '12'), '12Hello\n');
     });
 
     test('Two lines', function () {
       assert.equal(
-        this.generator.prefixLines('Hello\nWorld\n', '***'),
+        generator.prefixLines('Hello\nWorld\n', '***'),
         '***Hello\n***World\n',
       );
     });
   });
 
   suite('blockToCode', function () {
+    let rowBlock: Blockly.Block;
+    let stackBlock: Blockly.Block;
+
     setup(function () {
       Blockly.defineBlocksWithJsonArray([
         {
@@ -73,33 +88,34 @@ suite('Generator', function () {
           'nextStatement': null,
         },
       ]);
-      const rowBlock = this.workspace.newBlock('row_block');
-      const stackBlock = this.workspace.newBlock('stack_block');
-
-      this.blockToCodeTest = function (
-        generator,
-        blockDisabled,
-        opt_thisOnly,
-        expectedCode,
-        opt_message,
-      ) {
-        generator.forBlock['row_block'] = function (_) {
-          return 'row_block';
-        };
-        generator.forBlock['stack_block'] = function (_) {
-          return 'stack_block';
-        };
-        rowBlock.nextConnection.connect(stackBlock.previousConnection);
-        rowBlock.setDisabledReason(blockDisabled, 'test reason');
-
-        const code = generator.blockToCode(rowBlock, opt_thisOnly);
-        delete generator.forBlock['stack_block'];
-        delete generator.forBlock['row_block'];
-        assert.equal(code, expectedCode, opt_message);
-      };
+      rowBlock = workspace.newBlock('row_block');
+      stackBlock = workspace.newBlock('stack_block');
     });
 
-    const testCase = [
+    function blockToCodeTest(
+      generator: GenericGenerator,
+      blockDisabled: boolean,
+      opt_thisOnly: boolean,
+      expectedCode: string,
+      opt_message?: string,
+    ) {
+      generator.forBlock['row_block'] = function () {
+        return 'row_block';
+      };
+      generator.forBlock['stack_block'] = function () {
+        return 'stack_block';
+      };
+      assert.exists(stackBlock.previousConnection);
+      rowBlock.nextConnection?.connect(stackBlock.previousConnection);
+      rowBlock.setDisabledReason(blockDisabled, 'test reason');
+
+      const code = generator.blockToCode(rowBlock, opt_thisOnly);
+      delete generator.forBlock['stack_block'];
+      delete generator.forBlock['row_block'];
+      assert.equal(code, expectedCode, opt_message);
+    }
+
+    const testCases: [GenericGenerator, string][] = [
       [new DartGenerator(), 'Dart'],
       [new JavascriptGenerator(), 'JavaScript'],
       [new LuaGenerator(), 'Lua'],
@@ -108,18 +124,18 @@ suite('Generator', function () {
     ];
 
     suite('Trivial', function () {
-      testCase.forEach(function (testCase) {
+      testCases.forEach(function (testCase) {
         const generator = testCase[0];
         const name = testCase[1];
         test(name, function () {
-          generator.init(this.workspace);
-          this.blockToCodeTest(
+          generator.init(workspace);
+          blockToCodeTest(
             generator,
             /* blockDisabled = */ false,
             /* opt_thisOnly = */ true,
             'row_block',
           );
-          this.blockToCodeTest(
+          blockToCodeTest(
             generator,
             /* blockDisabled = */ false,
             /* opt_thisOnly = */ false,
@@ -131,17 +147,17 @@ suite('Generator', function () {
     });
 
     suite('Disabled block', function () {
-      testCase.forEach(function (testCase) {
+      testCases.forEach(function (testCase) {
         const generator = testCase[0];
         const name = testCase[1];
         test(name, function () {
-          this.blockToCodeTest(
+          blockToCodeTest(
             generator,
             /* blockDisabled = */ true,
             /* opt_thisOnly = */ true,
             '',
           );
-          this.blockToCodeTest(
+          blockToCodeTest(
             generator,
             /* blockDisabled = */ true,
             /* opt_thisOnly = */ false,
@@ -153,6 +169,9 @@ suite('Generator', function () {
     });
 
     suite('Nested block', function () {
+      let blockA: Blockly.Block;
+      let blockB: Blockly.Block;
+      let blockC: Blockly.Block;
       setup(function () {
         Blockly.defineBlocksWithJsonArray([
           {
@@ -169,64 +188,71 @@ suite('Generator', function () {
             'nextStatement': null,
           },
         ]);
-        const blockA = this.workspace.newBlock('test_loop_block');
-        const blockB = this.workspace.newBlock('test_loop_block');
-        const blockC = this.workspace.newBlock('test_loop_block');
-        this.loopTest = function (
-          generator,
-          opt_thisOnly,
-          expectedCode,
-          opt_message,
-        ) {
-          generator.forBlock['test_loop_block'] = function (block) {
-            return '{' + generator.statementToCode(block, 'DO') + '}';
-          };
-          blockA.getInput('DO').connection.connect(blockB.previousConnection);
-          blockA.nextConnection.connect(blockC.previousConnection);
-
-          const code = generator.blockToCode(blockA, opt_thisOnly);
-          assert.equal(code, expectedCode, opt_message);
-        };
+        blockA = workspace.newBlock('test_loop_block');
+        blockB = workspace.newBlock('test_loop_block');
+        blockC = workspace.newBlock('test_loop_block');
       });
 
-      testCase.forEach(function (testCase) {
+      function loopTest(
+        generator: GenericGenerator,
+        opt_thisOnly: boolean,
+        expectedCode: string,
+        opt_message?: string,
+      ) {
+        generator.forBlock['test_loop_block'] = function (
+          block: Blockly.Block,
+        ) {
+          return '{' + generator.statementToCode(block, 'DO') + '}';
+        };
+        assert.exists(blockB.previousConnection);
+        blockA.getInput('DO')?.connection?.connect(blockB.previousConnection);
+        assert.exists(blockC.previousConnection);
+        blockA.nextConnection?.connect(blockC.previousConnection);
+
+        const code = generator.blockToCode(blockA, opt_thisOnly);
+        assert.equal(code, expectedCode, opt_message);
+      }
+
+      testCases.forEach(function (testCase) {
         const generator = testCase[0];
         const name = testCase[1];
         test(name, function () {
-          this.loopTest(generator, true, '{  {}}');
-          this.loopTest(generator, false, '{  {}}{}', 'thisOnly=false');
+          loopTest(generator, true, '{  {}}');
+          loopTest(generator, false, '{  {}}{}', 'thisOnly=false');
         });
       });
     });
 
     suite('Names', function () {
+      let generator: Blockly.CodeGenerator;
+
       setup(function () {
         class TestGenerator extends Blockly.CodeGenerator {
-          init() {
-            super.init();
+          init(workspace: Blockly.Workspace) {
+            super.init(workspace);
             this.nameDB_ = sinon.createStubInstance(Blockly.Names, {
               getName: 'foo',
             });
           }
         }
-        this.generator = new TestGenerator();
+        generator = new TestGenerator('test');
       });
       test('No nameDB_ initialized', function () {
         assert.throws(() => {
-          this.generator.getVariableName('foo');
+          generator.getVariableName('foo');
         });
       });
 
       test('Get variable name', function () {
-        this.generator.init();
+        generator.init(workspace);
 
-        assert.equal(this.generator.getVariableName('foo'), 'foo');
+        assert.equal(generator.getVariableName('foo'), 'foo');
       });
 
       test('Get procedure name', function () {
-        this.generator.init();
+        generator.init(workspace);
 
-        assert.equal(this.generator.getProcedureName('foo'), 'foo');
+        assert.equal(generator.getProcedureName('foo'), 'foo');
       });
     });
   });
