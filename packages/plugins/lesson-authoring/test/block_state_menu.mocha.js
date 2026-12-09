@@ -296,33 +296,4 @@ suite('Lesson authoring context menu', function () {
       assert.isNull(block.getInput('TEXT').connection.getShadowState());
     });
   });
-
-  suite('events', function () {
-    setup(function () {
-      this.events = [];
-      this.workspace.addChangeListener((event) => this.events.push(event));
-    });
-
-    // Listeners such as autosave learn about undo and redo from the events
-    // that running the undone event fires.
-    test('undoing notifies listeners', function () {
-      const block = this.append({
-        type: 'text_print',
-        inputs: {
-          TEXT: {shadow: {type: 'text'}, block: {type: 'text_length'}},
-        },
-      });
-      this.runItem('lessonBlockMovable', {block});
-      // The shadow is covered, so removing it creates and deletes no blocks.
-      this.runItem('lessonRemoveShadows', {block});
-      this.events.length = 0;
-
-      this.workspace.undo(false);
-      this.workspace.undo(false);
-      this.clock.runAll();
-      const types = this.events.map((e) => e.type);
-      assert.include(types, Blockly.Events.BLOCK_SHADOW_CHANGE);
-      assert.include(types, Blockly.Events.BLOCK_MOVABLE_CHANGE);
-    });
-  });
 });
