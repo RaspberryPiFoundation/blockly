@@ -7,6 +7,7 @@
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
+  DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
@@ -100,6 +101,7 @@ suite('Block foreground colour', function () {
   suite('Thrasos', function () {
     setup(function () {
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         renderer: 'thrasos',
         theme: TEST_THEME,
       });
@@ -146,6 +148,7 @@ suite('Block foreground colour', function () {
   suite('Zelos', function () {
     setup(function () {
       workspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
         renderer: 'zelos',
         theme: TEST_THEME,
       });
