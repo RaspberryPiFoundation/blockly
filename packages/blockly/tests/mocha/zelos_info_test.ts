@@ -7,6 +7,7 @@
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
+  DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
@@ -16,7 +17,10 @@ suite('Zelos RenderInfo', function () {
 
   setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
-    workspace = Blockly.inject('blocklyDiv', {renderer: 'zelos'});
+    workspace = Blockly.inject('blocklyDiv', {
+      ...DEFAULT_INJECT_OPTIONS,
+      renderer: 'zelos',
+    });
     Blockly.defineBlocksWithJsonArray([
       {
         'type': 'tall_round_reporter',
