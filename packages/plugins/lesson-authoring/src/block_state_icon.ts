@@ -10,8 +10,7 @@
 
 import * as Blockly from 'blockly/core';
 import {drawGlyphRow, getGlyphRowWidth} from './block_state_glyphs';
-import type {BlockPermission} from './block_state_change';
-import {pickContrastingColour} from './colour_contrast';
+import type {BlockPermission} from './block_state_glyphs';
 
 /** The size of the icon in workspace-scale units. */
 const ICON_HEIGHT = 17;
@@ -32,9 +31,14 @@ const LABELS: Record<BlockPermission, string> = {
 
 // Core dims icons until they are hovered or focused, to show they can be
 // clicked. This icon can't be clicked, so it is always shown at full opacity.
+// The glyphs are drawn in the block's text colour, which core sets to white or
+// black from the block's fill.
 Blockly.Css.register(`
 .blocklyIconGroup.lessonBlockStateIcon:not(:hover):not(:focus) {
   opacity: 1;
+}
+.lessonBlockStateIcon {
+  color: var(--blockly-block-foreground, #fff);
 }
 `);
 
@@ -101,40 +105,6 @@ export class BlockStateIcon extends Blockly.icons.Icon {
     super.initView(pointerdownListener);
     this.getFocusableElement().classList.add('lessonBlockStateIcon');
     this.drawGlyphs();
-  }
-
-  override applyColour(): void {
-    this.updateGlyphColour();
-  }
-
-  /**
-   * Updates the glyph colour on every render, as well as when the block's
-   * colour is applied. A full-block field repaints the block after its icons'
-   * colours are applied, and again whenever its value changes, so the colour
-   * the icon sees in applyColour can be out of date.
-   *
-   * @param offset The icon's position relative to its block's top-start.
-   */
-  override setOffsetInBlock(offset: Blockly.utils.Coordinate): void {
-    super.setOffsetInBlock(offset);
-    this.updateGlyphColour();
-  }
-
-  /**
-   * Draws the glyphs in white, like block text. If the block's is a full-block
-   * field, the glyphs sit on that field's background, so they use the block's
-   * colour, or black or white if that doesn't stand out against the block's fill.
-   */
-  private updateGlyphColour() {
-    if (!this.svgRoot) return;
-    const block = this.sourceBlock as Blockly.BlockSvg;
-    const fields = [...block.getFields()];
-    const isFullBlockField =
-      fields.length === 1 && fields[0].isFullBlockField();
-    const background = block.pathObject.svgPath.getAttribute('fill') ?? '';
-    this.svgRoot.style.color = isFullBlockField
-      ? pickContrastingColour(block.getColour(), background)
-      : '#fff';
   }
 
   /**
@@ -207,18 +177,6 @@ const indicatorsByWorkspace = new WeakMap<
 >();
 
 /**
- * Adds, updates or removes a block's state icon to match its deletable,
- * editable and movable states, if indicators are switched on for its
- * workspace.
- *
- * @param block The block to update.
- */
-export function refreshBlockStateIcon(block: Blockly.Block) {
-  if (!indicatorsByWorkspace.get(block.workspace)?.isEnabled()) return;
-  showBlockStateIcon(block);
-}
-
-/**
  * Adds, updates or removes a block's state icon to match its states.
  *
  * @param block The block to update.
@@ -242,24 +200,36 @@ export interface BlockStateIndicatorsOptions {
   enabled?: boolean;
 }
 
+/** The events that change a block's deletable, editable or movable state. */
+const PERMISSION_EVENTS = new Set<string>([
+  Blockly.Events.BLOCK_DELETABLE_CHANGE,
+  Blockly.Events.BLOCK_EDITABLE_CHANGE,
+  Blockly.Events.BLOCK_MOVABLE_CHANGE,
+]);
+
 /**
  * Shows icons on a workspace's blocks for any deletable, editable or movable
  * state that is turned off, and keeps them up to date as blocks are created
- * and as those states change through the lesson-authoring context menu or
- * undo.
+ * and as those states change, including through undo and redo.
  */
 export class BlockStateIndicators {
   private enabled = false;
 
   /**
-   * Adds icons to blocks as they are loaded, pasted or restored.
+   * Adds icons to blocks as they are loaded, pasted or restored, and updates
+   * a block's icon when its state changes.
    *
    * @param event The workspace event.
    */
   private readonly onChange = (event: Blockly.Events.Abstract) => {
-    if (event.type !== Blockly.Events.BLOCK_CREATE) return;
-    for (const id of (event as Blockly.Events.BlockCreate).ids ?? []) {
-      const block = this.workspace.getBlockById(id);
+    if (event.type === Blockly.Events.BLOCK_CREATE) {
+      for (const id of (event as Blockly.Events.BlockCreate).ids ?? []) {
+        const block = this.workspace.getBlockById(id);
+        if (block) showBlockStateIcon(block);
+      }
+    } else if (PERMISSION_EVENTS.has(event.type)) {
+      const blockId = (event as Blockly.Events.BlockPermissionBase).blockId;
+      const block = blockId ? this.workspace.getBlockById(blockId) : null;
       if (block) showBlockStateIcon(block);
     }
   };

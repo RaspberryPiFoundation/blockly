@@ -8,8 +8,6 @@
  */
 
 import * as Blockly from 'blockly/core';
-import {setBlockState} from './block_state_change';
-import {setShadowState} from './shadow_state_change';
 
 /**
  * Runs a callback with its events in one group, so they undo as one step.
@@ -63,7 +61,7 @@ function registerDeletable() {
       if (!block) {
         throw new Error('No block in scope for context menu item');
       }
-      setBlockState(block, 'deletable', !block.isOwnDeletable());
+      block.setDeletable(!block.isOwnDeletable());
     },
     scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
     id: 'lessonBlockDeletable',
@@ -107,11 +105,11 @@ function registerAllDeletable() {
       const allBlocks = getNonShadowBlocks(workspace);
       executeInEventGroup(() => {
         if (allBlocks.every((block) => !block.isOwnDeletable())) {
-          allBlocks.forEach((block) => setBlockState(block, 'deletable', true));
+          allBlocks.forEach((block) => block.setDeletable(true));
         } else {
           allBlocks
             .filter((block) => block.isOwnDeletable())
-            .forEach((block) => setBlockState(block, 'deletable', false));
+            .forEach((block) => block.setDeletable(false));
         }
       });
     },
@@ -146,16 +144,14 @@ function registerEditable() {
       }
       const editable = !block.isOwnEditable();
       executeInEventGroup(() => {
-        setBlockState(block, 'editable', editable);
+        block.setEditable(editable);
         block
           .getChildren(false)
           .filter((child) => child.isShadow())
           .forEach((shadow) =>
             shadow
               .getDescendants(false)
-              .forEach((descendant) =>
-                setBlockState(descendant, 'editable', editable),
-              ),
+              .forEach((descendant) => descendant.setEditable(editable)),
           );
       });
     },
@@ -200,11 +196,11 @@ function registerAllEditable() {
       const allBlocks = workspace.getAllBlocks();
       executeInEventGroup(() => {
         if (allBlocks.every((block) => !block.isOwnEditable())) {
-          allBlocks.forEach((block) => setBlockState(block, 'editable', true));
+          allBlocks.forEach((block) => block.setEditable(true));
         } else {
           allBlocks
             .filter((block) => block.isOwnEditable())
-            .forEach((block) => setBlockState(block, 'editable', false));
+            .forEach((block) => block.setEditable(false));
         }
       });
     },
@@ -241,7 +237,7 @@ function registerMovable() {
       if (!block) {
         throw new Error('No block in scope for context menu item');
       }
-      setBlockState(block, 'movable', !block.isOwnMovable());
+      block.setMovable(!block.isOwnMovable());
     },
     scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
     id: 'lessonBlockMovable',
@@ -286,11 +282,11 @@ function registerAllMovable() {
       const allBlocks = getNonShadowBlocks(workspace);
       executeInEventGroup(() => {
         if (allBlocks.every((block) => !block.isOwnMovable())) {
-          allBlocks.forEach((block) => setBlockState(block, 'movable', true));
+          allBlocks.forEach((block) => block.setMovable(true));
         } else {
           allBlocks
             .filter((block) => block.isOwnMovable())
-            .forEach((block) => setBlockState(block, 'movable', false));
+            .forEach((block) => block.setMovable(false));
         }
       });
     },
@@ -363,7 +359,7 @@ function registerMakeShadow() {
         return;
       }
       executeInEventGroup(() => {
-        setShadowState(connection, state);
+        connection.setShadowState(state);
         // Unplugging the block respawns the shadow in its place.
         block.dispose(false);
       });
@@ -411,7 +407,7 @@ function registerMakeShadowsReal() {
           }
           // Clear the shadow first, so that unplugging a covering block does
           // not respawn it.
-          setShadowState(connection, null);
+          connection.setShadowState(null);
           const coveringBlock = connection.targetBlock();
           coveringBlock?.unplug();
 
@@ -467,7 +463,7 @@ function registerRemoveShadows() {
       // Disposes a visible shadow, or forgets a covered one.
       executeInEventGroup(() =>
         getShadowInputConnections(block).forEach((connection) =>
-          setShadowState(connection, null),
+          connection.setShadowState(null),
         ),
       );
     },

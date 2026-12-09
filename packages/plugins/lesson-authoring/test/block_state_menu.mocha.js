@@ -11,7 +11,6 @@ import {
   registerLessonAuthoringContextMenuOptions,
   unregisterLessonAuthoringContextMenuOptions,
 } from '../src/index';
-import {setBlockState} from '../src/block_state_change';
 
 /**
  * Gets a registered context menu item.
@@ -132,7 +131,7 @@ suite('Lesson authoring context menu', function () {
     });
 
     test('locks every block when any is unlocked, as one undo step', function () {
-      setBlockState(this.first, 'movable', false);
+      this.first.setMovable(false);
       this.clock.runAll();
       this.workspace.clearUndo();
 
@@ -294,40 +293,6 @@ suite('Lesson authoring context menu', function () {
       this.workspace.addChangeListener((event) => this.events.push(event));
     });
 
-    test('block state changes survive a JSON round trip', function () {
-      const block = this.append({type: 'math_number'});
-      setBlockState(block, 'movable', false);
-      this.clock.runAll();
-      const event = this.events.find(
-        (e) => e.type === 'lesson_block_state_change',
-      );
-      assert.isFalse(event.isNull());
-
-      const copy = Blockly.Events.fromJson(event.toJson(), this.workspace);
-      assert.equal(copy.blockId, block.id);
-      assert.equal(copy.element, 'movable');
-      assert.isTrue(copy.oldValue);
-      assert.isFalse(copy.newValue);
-    });
-
-    test('shadow state changes survive a JSON round trip', function () {
-      const block = this.append({
-        type: 'text_print',
-        inputs: {TEXT: {shadow: {type: 'text', fields: {TEXT: 'hi'}}}},
-      });
-      this.runItem('lessonRemoveShadows', {block});
-      const event = this.events.find(
-        (e) => e.type === 'lesson_shadow_state_change',
-      );
-      assert.isFalse(event.isNull());
-
-      const copy = Blockly.Events.fromJson(event.toJson(), this.workspace);
-      assert.equal(copy.blockId, block.id);
-      assert.equal(copy.inputName, 'TEXT');
-      assert.equal(copy.oldState.fields.TEXT, 'hi');
-      assert.isNull(copy.newState);
-    });
-
     // Listeners such as autosave learn about undo and redo from the events
     // that running the undone event fires.
     test('undoing notifies listeners', function () {
@@ -346,8 +311,8 @@ suite('Lesson authoring context menu', function () {
       this.workspace.undo(false);
       this.clock.runAll();
       const types = this.events.map((e) => e.type);
-      assert.include(types, 'lesson_shadow_state_change');
-      assert.include(types, 'lesson_block_state_change');
+      assert.include(types, Blockly.Events.BLOCK_SHADOW_CHANGE);
+      assert.include(types, Blockly.Events.BLOCK_MOVABLE_CHANGE);
     });
   });
 });

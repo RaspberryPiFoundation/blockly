@@ -10,7 +10,9 @@
  */
 
 import * as Blockly from 'blockly/core';
-import type {BlockPermission} from './block_state_change';
+
+/** Something a block allows, which can be turned off. */
+export type BlockPermission = 'deletable' | 'editable' | 'movable';
 
 /** The width and height of each glyph, in workspace-scale units. */
 const GLYPH_SIZE = 16;
