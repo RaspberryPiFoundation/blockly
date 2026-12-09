@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import sinon from 'sinon';
 import {
@@ -19,31 +20,36 @@ import {
 
 suite('Mutator', function () {
   const eventListener = sinon.spy();
+  let clock: sinon.SinonFakeTimers;
 
-  setup(function () {
-    sharedTestSetup.call(this);
+  setup(function (this: Mocha.Context) {
+    ({clock} = sharedTestSetup.call(this));
   });
 
   suite('Firing change event', function () {
+    let workspace: Blockly.WorkspaceSvg;
+
     setup(function () {
-      this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
+      workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
       defineMutatorBlocks();
-      this.workspace.addChangeListener(eventListener);
+      workspace.addChangeListener(eventListener);
     });
 
-    teardown(function () {
+    teardown(function (this: Mocha.Context) {
       Blockly.Extensions.unregister('xml_mutator');
       Blockly.Extensions.unregister('jso_mutator');
-      this.workspace.removeChangeListener(eventListener);
+      workspace.removeChangeListener(eventListener);
       eventListener.resetHistory();
-      sharedTestTeardown.call(this);
+      sharedTestTeardown.call(this, workspace);
     });
 
     test('No change', async function () {
-      const block = createRenderedBlock(this.workspace, 'xml_block');
+      const block = createRenderedBlock(workspace, 'xml_block');
       const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
+      assert.exists(icon);
       await icon.setBubbleVisible(true);
       const mutatorWorkspace = icon.getWorkspace();
+      assert.exists(mutatorWorkspace);
       // Trigger mutator change listener.
       createRenderedBlock(mutatorWorkspace, 'checkbox_block');
       assertEventNotFired(
@@ -55,14 +61,15 @@ suite('Mutator', function () {
     });
 
     test('XML', async function () {
-      const block = createRenderedBlock(this.workspace, 'xml_block');
+      const block = createRenderedBlock(workspace, 'xml_block');
       const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-      await icon.setBubbleVisible(true);
-      const mutatorWorkspace = icon.getWorkspace();
+      assert.exists(icon);
+      await icon?.setBubbleVisible(true);
+      const mutatorWorkspace = icon?.getWorkspace();
       mutatorWorkspace
-        .getBlockById('check_block')
-        .setFieldValue('TRUE', 'CHECK');
-      this.clock.runAll();
+        ?.getBlockById('check_block')
+        ?.setFieldValue('TRUE', 'CHECK');
+      clock.runAll();
       assert.isTrue(
         eventListener
           .getCalls()
@@ -76,14 +83,14 @@ suite('Mutator', function () {
     });
 
     test('JSO', async function () {
-      const block = createRenderedBlock(this.workspace, 'jso_block');
+      const block = createRenderedBlock(workspace, 'jso_block');
       const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-      await icon.setBubbleVisible(true);
-      const mutatorWorkspace = icon.getWorkspace();
+      await icon?.setBubbleVisible(true);
+      const mutatorWorkspace = icon?.getWorkspace();
       mutatorWorkspace
-        .getBlockById('check_block')
-        .setFieldValue('TRUE', 'CHECK');
-      this.clock.runAll();
+        ?.getBlockById('check_block')
+        ?.setFieldValue('TRUE', 'CHECK');
+      clock.runAll();
       assertEventFired(
         eventListener,
         Blockly.Events.BlockChange,
@@ -91,99 +98,110 @@ suite('Mutator', function () {
           element: 'mutation',
           newValue: '{"hasInput":true}',
         },
-        this.workspace.id,
+        workspace.id,
         block.id,
       );
     });
   });
   suite('ARIA', function () {
+    let workspace: Blockly.WorkspaceSvg;
+    let icon: Blockly.icons.MutatorIcon;
+    let bubble: Blockly.bubbles.MiniWorkspaceBubble;
+
     setup(async function () {
-      this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
-      const block = createRenderedBlock(this.workspace, 'controls_if');
-      this.icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-      await this.icon.setBubbleVisible(true);
-      this.bubble = this.icon.getBubble();
+      workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
+      const block = createRenderedBlock(workspace, 'controls_if');
+      const icon_ = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
+      assert.exists(icon_);
+      icon = icon_;
+      await icon.setBubbleVisible(true);
+      const bubble_ = icon.getBubble();
+      assert.exists(bubble_);
+      bubble = bubble_;
     });
 
-    function getFocusableAriaLabel(iFocusable) {
+    function getFocusableAriaLabel(iFocusable: Blockly.IFocusableNode) {
       return iFocusable.getFocusableElement().getAttribute('aria-label');
     }
 
-    teardown(function () {
-      sharedTestTeardown.call(this);
+    teardown(function (this: Mocha.Context) {
+      sharedTestTeardown.call(this, workspace);
     });
 
     test('Bubble has working ARIA label provider', function () {
-      const label = getFocusableAriaLabel(this.bubble);
+      const label = getFocusableAriaLabel(bubble);
       assert.equal(label, 'Block editor workspace');
     });
     test('Bubble has ARIA role of group', function () {
-      assert.equal(
-        this.bubble.getFocusableElement().getAttribute('role'),
-        'group',
-      );
+      assert.equal(bubble.getFocusableElement().getAttribute('role'), 'group');
     });
     test('Bubble uses function provider ARIA label when provided', function () {
-      this.bubble.setAriaLabelProvider(() => 'Custom mutator label');
-      const label = getFocusableAriaLabel(this.bubble);
+      bubble.setAriaLabelProvider(() => 'Custom mutator label');
+      const label = getFocusableAriaLabel(bubble);
       assert.equal(label, 'Custom mutator label');
     });
     test('Bubble uses string provider ARIA label when provided', function () {
-      this.bubble.setAriaLabelProvider('Custom mutator label');
-      const label = getFocusableAriaLabel(this.bubble);
+      bubble.setAriaLabelProvider('Custom mutator label');
+      const label = getFocusableAriaLabel(bubble);
       assert.equal(label, 'Custom mutator label');
     });
     test('Mutator icon label changes when bubble is opened', async function () {
-      const openLabel = getFocusableAriaLabel(this.icon);
+      const openLabel = getFocusableAriaLabel(icon);
       assert.equal(openLabel, 'Close block editor');
-      const visible = this.icon.setBubbleVisible(false);
-      await this.clock.runAllAsync();
+      const visible = icon.setBubbleVisible(false);
+      await clock.runAllAsync();
       await visible;
-      const closedLabel = getFocusableAriaLabel(this.icon);
+      const closedLabel = getFocusableAriaLabel(icon);
       assert.equal(closedLabel, 'Edit this block');
     });
     test('Bubble uses default ARIA label when no provider is set', function () {
-      this.bubble.setAriaLabelProvider(null);
-      const label = getFocusableAriaLabel(this.bubble);
+      bubble.setAriaLabelProvider(null);
+      const label = getFocusableAriaLabel(bubble);
       assert.equal(label, 'Bubble');
     });
   });
 
   suite('Disposing the block', function () {
+    let workspace: Blockly.WorkspaceSvg;
+    let block: Blockly.BlockSvg;
+    let icon: Blockly.icons.MutatorIcon;
+
     setup(function () {
-      this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
-      this.block = createRenderedBlock(this.workspace, 'controls_if');
-      this.icon = this.block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-      this.workspace.addChangeListener(eventListener);
+      workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
+      block = createRenderedBlock(workspace, 'controls_if');
+      const icon_ = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
+      assert.exists(icon_);
+      icon = icon_;
+      workspace.addChangeListener(eventListener);
     });
 
-    teardown(function () {
-      this.workspace.removeChangeListener(eventListener);
+    teardown(function (this: Mocha.Context) {
+      workspace.removeChangeListener(eventListener);
       eventListener.resetHistory();
-      sharedTestTeardown.call(this);
+      sharedTestTeardown.call(this, workspace);
     });
 
     test('while the bubble is opening does not open it', async function () {
-      const opening = this.icon.setBubbleVisible(true);
-      this.block.dispose();
+      const opening = icon.setBubbleVisible(true);
+      block.dispose();
       await opening;
 
-      assert.isFalse(this.icon.bubbleIsVisible());
+      assert.isFalse(icon.bubbleIsVisible());
       assertEventNotFired(
         this.clock,
         eventListener,
         Blockly.Events.BubbleOpen,
         {},
-        this.workspace.id,
-        this.block.id,
+        workspace.id,
+        block.id,
       );
     });
 
     test('while the bubble is closing does not fire a close event', async function () {
-      await this.icon.setBubbleVisible(true);
-      const closing = this.icon.setBubbleVisible(false);
-      this.clock.runAll();
-      this.block.dispose();
+      await icon.setBubbleVisible(true);
+      const closing = icon.setBubbleVisible(false);
+      clock.runAll();
+      block.dispose();
       await closing;
 
       assertEventNotFired(
@@ -191,8 +209,8 @@ suite('Mutator', function () {
         eventListener,
         Blockly.Events.BubbleOpen,
         {isOpen: false},
-        this.workspace.id,
-        this.block.id,
+        workspace.id,
+        block.id,
       );
     });
   });
