@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import type sinon from 'sinon';
 import {
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
@@ -13,8 +15,10 @@ import {
 import {simulateClick} from './test_helpers/user_input.ts';
 
 suite('Comment Deserialization', function () {
-  let clock;
-  setup(function () {
+  let clock: sinon.SinonFakeTimers;
+  let workspace: Blockly.WorkspaceSvg;
+
+  setup(function (this: Mocha.Context) {
     ({clock} = sharedTestSetup.call(this));
     Blockly.defineBlocksWithJsonArray([
       {
@@ -32,7 +36,7 @@ suite('Comment Deserialization', function () {
       </category>
     </xml>
     `;
-    this.workspace = Blockly.inject('blocklyDiv', {
+    workspace = Blockly.inject('blocklyDiv', {
       ...DEFAULT_INJECT_OPTIONS,
       comments: true,
       scrollbars: true,
@@ -41,26 +45,28 @@ suite('Comment Deserialization', function () {
       toolbox: Blockly.utils.xml.textToDom(toolboxXml),
     });
   });
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
   suite('Pattern', function () {
     teardown(function () {
       // Delete all blocks.
-      this.workspace.clear();
+      workspace.clear();
     });
-    function createBlock(workspace) {
+    function createBlock(workspace: Blockly.WorkspaceSvg) {
       const block = Blockly.Xml.domToBlock(
         Blockly.utils.xml.textToDom('<block type="empty_block"/>'),
         workspace,
       );
       block.setCommentText('test text');
+      assert.instanceOf(block, Blockly.BlockSvg);
       return block;
     }
-    function assertComment(workspace, text) {
+    function assertComment(workspace: Blockly.WorkspaceSvg, text: string) {
       // Show comment.
       const block = workspace.getAllBlocks()[0];
       const icon = block.getIcon(Blockly.icons.CommentIcon.TYPE);
+      assert.exists(icon);
       icon.setBubbleVisible(true);
       clock.runAll();
       // Check comment bubble size.
@@ -71,62 +77,72 @@ suite('Comment Deserialization', function () {
     }
     test('Trashcan', function () {
       // Create block.
-      this.block = createBlock(this.workspace);
+      const block = createBlock(workspace);
       // Delete block.
-      this.block.checkAndDelete();
+      block.checkAndDelete();
       clock.runAll();
-      assert.equal(this.workspace.getAllBlocks().length, 0);
+      assert.equal(workspace.getAllBlocks().length, 0);
       // Open trashcan.
-      simulateClick(this.workspace.trashcan.svgGroup);
+      const trash = workspace.getSvgGroup().querySelector('.blocklyTrash');
+      assert.exists(trash);
+      simulateClick(trash);
       clock.runAll();
       // Place from trashcan.
-      simulateClick(
-        this.workspace.trashcan.flyout.svgGroup_.querySelector('.blocklyPath'),
-      );
-      assert.equal(this.workspace.getAllBlocks().length, 1);
+      const trashedBlock = workspace.trashcan?.flyout
+        ?.getWorkspace()
+        .getTopBlocks(false)[0];
+      assert.exists(trashedBlock);
+      simulateClick(trashedBlock.getSvgRoot());
+      assert.equal(workspace.getAllBlocks().length, 1);
       // Check comment.
-      assertComment(this.workspace, 'test text');
+      assertComment(workspace, 'test text');
     });
     test('Undo', function () {
       // Create block.
-      this.block = createBlock(this.workspace);
+      const block = createBlock(workspace);
       // Delete block.
-      this.block.checkAndDelete();
+      block.checkAndDelete();
       clock.runAll();
-      assert.equal(this.workspace.getAllBlocks().length, 0);
+      assert.equal(workspace.getAllBlocks().length, 0);
       // Undo.
-      this.workspace.undo();
-      assert.equal(this.workspace.getAllBlocks().length, 1);
+      workspace.undo();
+      assert.equal(workspace.getAllBlocks().length, 1);
       // Check comment.
-      assertComment(this.workspace, 'test text');
+      assertComment(workspace, 'test text');
     });
     test('Redo', function () {
       // Create block.
-      this.block = createBlock(this.workspace);
+      createBlock(workspace);
       clock.runAll();
       // Undo & undo.
-      this.workspace.undo();
-      this.workspace.undo();
+      workspace.undo();
+      workspace.undo();
       clock.runAll();
-      assert.equal(this.workspace.getAllBlocks().length, 0);
+      assert.equal(workspace.getAllBlocks().length, 0);
       // Redo & redo.
-      this.workspace.redo();
-      this.workspace.redo();
+      workspace.redo();
+      workspace.redo();
       clock.runAll();
-      assert.equal(this.workspace.getAllBlocks().length, 1);
+      assert.equal(workspace.getAllBlocks().length, 1);
       // Check comment.
-      assertComment(this.workspace, 'test text');
+      assertComment(workspace, 'test text');
     });
     test('Toolbox', function () {
       // Place from toolbox.
-      const toolbox = this.workspace.getToolbox();
-      simulateClick(toolbox.HtmlDiv.querySelector('.blocklyToolboxCategory'));
-      simulateClick(
-        toolbox.getFlyout().svgGroup_.querySelector('.blocklyPath'),
-      );
-      assert.equal(this.workspace.getAllBlocks().length, 1);
+      const toolbox = workspace.getToolbox();
+      assert.instanceOf(toolbox, Blockly.Toolbox);
+      const toolboxCategory = toolbox.getToolboxItems()[0].getClickTarget();
+      assert.exists(toolboxCategory);
+      simulateClick(toolboxCategory);
+      const flyoutBlock = toolbox
+        .getFlyout()
+        ?.getWorkspace()
+        .getTopBlocks(false)[0];
+      assert.exists(flyoutBlock);
+      simulateClick(flyoutBlock.getSvgRoot());
+      assert.equal(workspace.getAllBlocks().length, 1);
       // Check comment.
-      assertComment(this.workspace, 'test toolbox text');
+      assertComment(workspace, 'test toolbox text');
     });
   });
 });
