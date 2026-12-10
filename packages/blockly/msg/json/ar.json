@@ -8,6 +8,7 @@
 			"Moud hosny",
 			"MuratTheTurkish",
 			"NEHAOUA",
+			"Rana Shehahata",
 			"Samir",
 			"Test Create account",
 			"ديفيد",
@@ -373,5 +374,9 @@
 	"KEYBOARD_NAV_UNCONSTRAINED_MOVE_HINT": "اضغط باستمرار على %1 واستخدم مفاتيح الأسهم للتحرك بحرية، ثم اضغط على %2 لقبول الموضع.",
 	"KEYBOARD_NAV_CONSTRAINED_MOVE_HINT": "استخدم مفاتيح الأسهم للتحرك، ثم %1 لقبول الموضع.",
 	"KEYBOARD_NAV_COPIED_HINT": "تم النسخ. اضغط %1 للصق.",
-	"KEYBOARD_NAV_CUT_HINT": "قص. اضغط على %1 للصق."
+	"KEYBOARD_NAV_CUT_HINT": "قص. اضغط على %1 للصق.",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "لون",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "التشبع",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "السطوع",
+	"FIELD_COLOUR_HSV_EYEDROPPER_LABEL": "قطرات العين"
 }

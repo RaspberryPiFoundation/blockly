@@ -210,5 +210,7 @@
 	"TOOLBOX_SEARCH_PLACEHOLDER": "No Bléck sichen",
 	"TOOLBOX_SEARCH_NO_RESULTS": "Keng passend Bléck fonnt",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "1 passende Block",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 passend Bléck"
+	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 passend Bléck",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Saturatioun",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Hellegkeet"
 }
