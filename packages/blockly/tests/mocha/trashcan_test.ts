@@ -117,8 +117,7 @@ suite('Trashcan', function () {
       const svgRoot = workspace.getParentSvg().querySelector('.blocklyTrash');
       assert.isNotNull(svgRoot);
       simulateClick(svgRoot);
-      clock.runAll();
-      assertEventNotFired(eventListener, Blockly.Events.TrashcanOpen, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.TrashcanOpen, {
         type: Blockly.Events.CLICK,
       });
       assertEventFired(
@@ -149,7 +148,7 @@ suite('Trashcan', function () {
         {isOpen: true, type: Blockly.Events.TRASHCAN_OPEN},
         workspace.id,
       );
-      assertEventNotFired(eventListener, Blockly.Events.Click, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
         type: Blockly.Events.TRASHCAN_OPEN,
       });
     });

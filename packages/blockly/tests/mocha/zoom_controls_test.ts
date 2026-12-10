@@ -47,7 +47,7 @@ suite('Zoom Controls', function () {
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventListener, Blockly.Events.Click, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });
@@ -65,7 +65,7 @@ suite('Zoom Controls', function () {
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventListener, Blockly.Events.Click, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });
@@ -85,7 +85,7 @@ suite('Zoom Controls', function () {
         workspace.id,
         undefined,
       );
-      assertEventNotFired(eventListener, Blockly.Events.Click, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
         targetType: 'workspace',
         type: Blockly.Events.CLICK,
       });

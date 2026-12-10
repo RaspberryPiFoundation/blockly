@@ -387,8 +387,8 @@ suite('Variable Map', function () {
         workspace
           .getVariableMap()
           .createVariable('test name', 'test type', 'test id');
-        clock.runAll();
         assertEventNotFired(
+          clock,
           eventSpy,
           Blockly.Events.VarCreate,
           {},
@@ -425,8 +425,8 @@ suite('Variable Map', function () {
             'test id',
           );
           variableMap.deleteVariable(variable);
-          clock.runAll();
           assertEventNotFired(
+            clock,
             eventSpy,
             Blockly.Events.VarDelete,
             {},
@@ -461,8 +461,8 @@ suite('Variable Map', function () {
             .getVariableMap()
             .createVariable('test name', 'test type', 'test id');
           variableMap.renameVariable(variable, 'test name');
-          clock.runAll();
           assertEventNotFired(
+            clock,
             eventSpy,
             Blockly.Events.VarRename,
             {},
@@ -478,8 +478,8 @@ suite('Variable Map', function () {
             'test id',
           );
           variableMap.renameVariable(variable, 'test name');
-          clock.runAll();
           assertEventNotFired(
+            clock,
             eventSpy,
             Blockly.Events.VarRename,
             {},

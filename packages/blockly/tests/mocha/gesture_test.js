@@ -48,7 +48,7 @@ suite('Gesture', function () {
       {newElementId: block.id, type: EventType.SELECTED},
       fieldWorkspace.id,
     );
-    assertEventNotFired(eventListener, Blockly.Events.Click, {
+    assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
       type: EventType.CLICK,
     });
   }
@@ -135,10 +135,10 @@ suite('Gesture', function () {
     dispatchPointerEvent(eventTarget, 'pointerdown');
     dispatchPointerEvent(eventTarget, 'pointerup');
     dispatchPointerEvent(eventTarget, 'click');
-    clock.runAll();
 
     // The shadow block should not be selected, even though it was clicked.
     assertEventNotFired(
+      clock,
       eventListener,
       Blockly.Events.Selected,
       {newElementId: shadowBlock.id, type: EventType.SELECTED},

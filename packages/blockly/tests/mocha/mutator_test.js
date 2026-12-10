@@ -46,9 +46,12 @@ suite('Mutator', function () {
       const mutatorWorkspace = icon.getWorkspace();
       // Trigger mutator change listener.
       createRenderedBlock(mutatorWorkspace, 'checkbox_block');
-      assertEventNotFired(eventListener, Blockly.Events.BlockChange, {
-        element: 'mutation',
-      });
+      assertEventNotFired(
+        this.clock,
+        eventListener,
+        Blockly.Events.BlockChange,
+        {element: 'mutation'},
+      );
     });
 
     test('XML', async function () {
@@ -167,6 +170,7 @@ suite('Mutator', function () {
 
       assert.isFalse(this.icon.bubbleIsVisible());
       assertEventNotFired(
+        this.clock,
         eventListener,
         Blockly.Events.BubbleOpen,
         {},
@@ -183,6 +187,7 @@ suite('Mutator', function () {
       await closing;
 
       assertEventNotFired(
+        this.clock,
         eventListener,
         Blockly.Events.BubbleOpen,
         {isOpen: false},
