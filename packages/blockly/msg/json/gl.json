@@ -617,5 +617,9 @@
 	"TOOLBOX_SEARCH_PROMPT": "Escribe para procurar bloques",
 	"TOOLBOX_SEARCH_NO_RESULTS": "Non se atoparon bloques que coincidisen",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "Hai un bloque coincidente",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "Hai %1 bloques coincidentes"
+	"TOOLBOX_SEARCH_RESULT_COUNT": "Hai %1 bloques coincidentes",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "Ton",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Saturación",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Brillo",
+	"FIELD_COLOUR_HSV_EYEDROPPER_LABEL": "Selector de cor"
 }

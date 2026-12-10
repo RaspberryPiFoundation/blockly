@@ -602,5 +602,8 @@
 	"TOOLBOX_SEARCH_PROMPT": "Scrive për sërché dij blochet",
 	"TOOLBOX_SEARCH_NO_RESULTS": "Gnun blòch rëspondent trovà",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "1 blòch rëspondent",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 blòch rëspondent"
+	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 blòch rëspondent",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "Nuansa",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Saturassion",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Luminosità"
 }
