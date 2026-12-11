@@ -25,7 +25,7 @@ suite('Blocks', function () {
   let clock: sinon.SinonFakeTimers;
 
   setup(function (this: Mocha.Context) {
-    clock = sharedTestSetup.call(this, {fireEventsNow: false}).clock;
+    ({clock} = sharedTestSetup.call(this));
     workspace = new Blockly.Workspace();
     Blockly.defineBlocksWithJsonArray([
       {
