@@ -9,6 +9,7 @@ The pages you are most likely to need:
 
 | Topic                    | Source file                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| AI policy                | [`core/ai_policy.mdx`](../packages/docs/docs/guides/contribute/core/ai_policy.mdx)                                              |
 | Style guide              | [`core/style_guide.mdx`](../packages/docs/docs/guides/contribute/core/style_guide.mdx)                                     |
 | Commit messages          | [`get-started/commits.mdx`](../packages/docs/docs/guides/contribute/get-started/commits.mdx)                               |
 | Writing a good PR        | [`get-started/write_a_good_pr.mdx`](../packages/docs/docs/guides/contribute/get-started/write_a_good_pr.mdx)               |

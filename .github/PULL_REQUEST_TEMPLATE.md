@@ -39,4 +39,4 @@ Fixes
 
 ### Additional Information
 
-<!-- Anything else we should know? -->
+<!-- Anything else we should know? Please disclose AI usage here, if applicable. -->
