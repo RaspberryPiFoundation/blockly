@@ -97,11 +97,9 @@ export function addBlockTypeToCleanup(sharedCleanupObj, blockType) {
  * avoid causing issues with cleanup in sharedTestTeardown.
  *
  * @this {Mocha.Context}
- * @param {Object<string, boolean>} options Options to enable/disable setup
- *    of certain stubs.
  * @return {SharedTestState} The state this setup created.
  */
-export function sharedTestSetup(options = {}) {
+export function sharedTestSetup() {
   this.sharedSetupCalled_ = true;
   // Sandbox created for greater control when certain stubs are cleared.
   this.sharedSetupSandbox_ = sinon.createSandbox();
