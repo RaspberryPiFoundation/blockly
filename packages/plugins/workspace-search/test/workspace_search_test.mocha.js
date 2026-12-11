@@ -660,4 +660,176 @@ suite('WorkspaceSearch', function () {
       assert.include(this.liveRegion.textContent, 'No matching blocks');
     });
   });
+
+  suite('nested collapsed blocks', function () {
+    suiteSetup(function () {
+      Blockly.defineBlocksWithJsonArray([
+        {
+          type: 'nested_container_block',
+          message0: '%1',
+          args0: [
+            {
+              type: 'field_input',
+              name: 'LABEL',
+              text: 'container',
+            },
+          ],
+          message1: '%1',
+          args1: [
+            {
+              type: 'input_statement',
+              name: 'BODY',
+            },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+        },
+        {
+          type: 'nested_leaf_block',
+          message0: '%1',
+          args0: [
+            {
+              type: 'field_input',
+              name: 'TEXT',
+              text: 'leaf',
+            },
+          ],
+          previousStatement: null,
+          nextStatement: null,
+        },
+      ]);
+    });
+
+    suiteTeardown(function () {
+      delete Blockly.Blocks['nested_container_block'];
+      delete Blockly.Blocks['nested_leaf_block'];
+    });
+
+    setup(function () {
+      this.workspaceSearch.init();
+    });
+
+    test('deeply nested match inside collapsed root highlights only the root', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const middle = this.workspace.newBlock('nested_container_block');
+      const inner = this.workspace.newBlock('nested_leaf_block');
+      inner.setFieldValue('needle', 'TEXT');
+      outer.getInput('BODY').connection.connect(middle.previousConnection);
+      middle.getInput('BODY').connection.connect(inner.previousConnection);
+      outer.setCollapsed(true);
+
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [outer]);
+      assert.isTrue(isBlockHighlighted(outer));
+      assert.isTrue(isBlockCurrentStyled(outer));
+      assert.isFalse(isBlockGreyed(outer));
+      assert.isFalse(isBlockHighlighted(middle));
+      assert.isFalse(isBlockHighlighted(inner));
+      assert.isFalse(isBlockGreyed(middle));
+      assert.isFalse(isBlockGreyed(inner));
+    });
+
+    test('nested collapsed blocks highlight only the topmost collapsed ancestor', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const middle = this.workspace.newBlock('nested_container_block');
+      const inner = this.workspace.newBlock('nested_leaf_block');
+      inner.setFieldValue('needle', 'TEXT');
+      outer.getInput('BODY').connection.connect(middle.previousConnection);
+      middle.getInput('BODY').connection.connect(inner.previousConnection);
+      middle.setCollapsed(true);
+      outer.setCollapsed(true);
+
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [outer]);
+      assert.isTrue(isBlockHighlighted(outer));
+      assert.isFalse(isBlockHighlighted(middle));
+      assert.isFalse(isBlockHighlighted(inner));
+      assert.isFalse(isBlockGreyed(middle));
+      assert.isFalse(isBlockGreyed(inner));
+    });
+
+    test('multiple nested matches inside one collapsed ancestor are deduplicated', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const middle = this.workspace.newBlock('nested_container_block');
+      const inner1 = this.workspace.newBlock('nested_leaf_block');
+      const inner2 = this.workspace.newBlock('nested_leaf_block');
+      inner1.setFieldValue('needle one', 'TEXT');
+      inner2.setFieldValue('needle two', 'TEXT');
+      outer.getInput('BODY').connection.connect(middle.previousConnection);
+      middle.getInput('BODY').connection.connect(inner1.previousConnection);
+      inner1.nextConnection.connect(inner2.previousConnection);
+      outer.setCollapsed(true);
+
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [outer]);
+    });
+
+    test('subsequent statement in a stack inside a collapsed block is matched', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const stmt1 = this.workspace.newBlock('nested_leaf_block');
+      const stmt2 = this.workspace.newBlock('nested_leaf_block');
+      stmt1.setFieldValue('first', 'TEXT');
+      stmt2.setFieldValue('needle', 'TEXT');
+      outer.getInput('BODY').connection.connect(stmt1.previousConnection);
+      stmt1.nextConnection.connect(stmt2.previousConnection);
+      outer.setCollapsed(true);
+
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [outer]);
+      assert.isTrue(isBlockHighlighted(outer));
+      assert.isFalse(isBlockHighlighted(stmt2));
+    });
+
+    test('uncollapsed sibling after a collapsed block matches independently', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const sibling = this.workspace.newBlock('nested_leaf_block');
+      sibling.setFieldValue('needle', 'TEXT');
+      outer.setCollapsed(true);
+      outer.nextConnection.connect(sibling.previousConnection);
+
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [sibling]);
+      assert.isTrue(isBlockHighlighted(sibling));
+      assert.isFalse(isBlockHighlighted(outer));
+      assert.isTrue(isBlockGreyed(outer));
+    });
+
+    test('navigation and focus target the visible collapsed ancestor', function () {
+      const outer = this.workspace.newBlock('nested_container_block');
+      const inner1 = this.workspace.newBlock('nested_leaf_block');
+      const inner2 = this.workspace.newBlock('nested_leaf_block');
+      inner1.setFieldValue('needle one', 'TEXT');
+      inner2.setFieldValue('needle two', 'TEXT');
+      outer.getInput('BODY').connection.connect(inner1.previousConnection);
+      inner1.nextConnection.connect(inner2.previousConnection);
+      outer.setCollapsed(true);
+
+      const other = this.workspace.newBlock('nested_leaf_block');
+      other.setFieldValue('needle three', 'TEXT');
+      other.moveBy(0, 100);
+
+      this.workspaceSearch.open();
+      this.workspaceSearch.searchAndHighlight('needle', false);
+
+      assert.deepEqual(this.workspaceSearch.blocks, [outer, other]);
+      assert.isTrue(isBlockCurrentStyled(outer));
+
+      this.workspaceSearch.next();
+      assert.isTrue(isBlockCurrentStyled(other));
+
+      this.workspaceSearch.previous();
+      assert.isTrue(isBlockCurrentStyled(outer));
+
+      this.workspaceSearch.close();
+      assert.equal(
+        Blockly.FocusManager.getFocusManager().getFocusedNode(),
+        outer,
+      );
+    });
+  });
 });
