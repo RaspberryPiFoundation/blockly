@@ -283,7 +283,7 @@ export function assertNthCallEventArgEquals(
   const xmlProperties = splitProperties[1];
 
   assertEventFired(
-    spy,
+    nthCall,
     instanceType,
     nonXmlProperties,
     expectedWorkspaceId,
