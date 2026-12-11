@@ -44,10 +44,18 @@ suite('Comments', function () {
     const comment_ = block.getIcon(Blockly.icons.IconType.COMMENT);
     assert.instanceOf(comment_, Blockly.icons.CommentIcon);
     comment = comment_;
+    clock.runAll();
   });
   teardown(function (this: Mocha.Context) {
     sharedTestTeardown.call(this, workspace);
   });
+
+  async function setBubbleVisible(visible: boolean) {
+    const visibilityChanged = comment.setBubbleVisible(visible);
+    await clock.runAllAsync();
+    await visibilityChanged;
+  }
+
   suite('Visibility and Editability', function () {
     const eventListener = sinon.spy();
     setup(function () {
@@ -158,22 +166,22 @@ suite('Comments', function () {
     function assertBubbleSizeDefault(comment: Blockly.icons.CommentIcon) {
       assertBubbleSize(comment, 80, 160);
     }
-    test('Set Size While Visible', function () {
-      comment.setBubbleVisible(true);
+    test('Set Size While Visible', async function () {
+      await setBubbleVisible(true);
 
       assertBubbleSizeDefault(comment);
       comment.setBubbleSize(new Blockly.utils.Size(100, 100));
       assertBubbleSize(comment, 100, 100);
 
-      comment.setBubbleVisible(false);
+      await setBubbleVisible(false);
       assertBubbleSize(comment, 100, 100);
     });
-    test('Set Size While Invisible', function () {
+    test('Set Size While Invisible', async function () {
       assertBubbleSizeDefault(comment);
       comment.setBubbleSize(new Blockly.utils.Size(100, 100));
       assertBubbleSize(comment, 100, 100);
 
-      comment.setBubbleVisible(true);
+      await setBubbleVisible(true);
       assertBubbleSize(comment, 100, 100);
     });
   });
@@ -190,20 +198,20 @@ suite('Comments', function () {
       assert.equal(location?.x, x);
       assert.equal(location?.y, y);
     }
-    test('Set Location While Visible', function () {
-      comment.setBubbleVisible(true);
+    test('Set Location While Visible', async function () {
+      await setBubbleVisible(true);
 
       comment.setBubbleLocation(new Blockly.utils.Coordinate(100, 100));
       assertBubbleLocation(comment, 100, 100);
 
-      comment.setBubbleVisible(false);
+      await setBubbleVisible(false);
       assertBubbleLocation(comment, 100, 100);
     });
-    test('Set Location While Invisible', function () {
+    test('Set Location While Invisible', async function () {
       comment.setBubbleLocation(new Blockly.utils.Coordinate(100, 100));
       assertBubbleLocation(comment, 100, 100);
 
-      comment.setBubbleVisible(true);
+      await setBubbleVisible(true);
       assertBubbleLocation(comment, 100, 100);
     });
   });
