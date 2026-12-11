@@ -527,3 +527,258 @@ suite('BlockSearcher', () => {
     assert.sameMembers(searcher.blockTypesMatching('alpha'), [forEach]);
   });
 });
+
+suite('multiple workspaces', () => {
+  /**
+   * @param {!Blockly.WorkspaceSvg} workspace The workspace to inspect.
+   * @returns {!Array<string>} The types of the blocks now in the flyout.
+   */
+  function flyoutBlockTypes(workspace) {
+    return workspace
+      .getFlyout()
+      .getWorkspace()
+      .getTopBlocks(false)
+      .map((block) => block.type);
+  }
+
+  /**
+   * @param {!Blockly.WorkspaceSvg} workspace The workspace to inspect.
+   * @returns {ToolboxSearchCategory|undefined} The workspace's search category.
+   */
+  function getSearchCategory(workspace) {
+    return workspace
+      .getToolbox()
+      .getToolboxItems()
+      .find((item) => item instanceof ToolboxSearchCategory);
+  }
+
+  /**
+   * Creates a Ctrl+B / Cmd+B KeyboardEvent matching START_SEARCH_SHORTCUT.
+   * @returns {!KeyboardEvent} The synthetic keydown event.
+   */
+  function createStartSearchKeyEvent() {
+    const isMac =
+      Blockly.utils.KeyCodes.CTRL_CMD === Blockly.utils.KeyCodes.META;
+    return new window.KeyboardEvent('keydown', {
+      keyCode: Blockly.utils.KeyCodes.B,
+      ctrlKey: !isMac,
+      metaKey: isMac,
+    });
+  }
+
+  setup(function () {
+    this.jsdomCleanup = require('jsdom-global')(
+      '<!DOCTYPE html><div id="ws1"></div><div id="ws2"></div><div id="ws3"></div>',
+    );
+    this.clock = sinon.useFakeTimers();
+    global.SVGElement = window.SVGElement;
+    global.requestAnimationFrame = (callback) => setTimeout(callback, 0);
+    if (!window.HTMLElement.prototype.scrollIntoView) {
+      window.HTMLElement.prototype.scrollIntoView = () => {};
+    }
+    this.workspaces = [];
+
+    this.injectWorkspace = (containerId, contents) => {
+      const workspace = Blockly.inject(containerId, {
+        media: 'media/',
+        toolbox: {
+          kind: 'categoryToolbox',
+          contents,
+        },
+      });
+      this.workspaces.push(workspace);
+      return workspace;
+    };
+
+    this.disposeWorkspace = (workspace) => {
+      workspace.dispose();
+      this.workspaces = this.workspaces.filter((ws) => ws !== workspace);
+    };
+
+    this.searchInCategory = (category, query) => {
+      const field = category.getFocusableElement();
+      category.getParentToolbox().setSelectedItem(category);
+      field.value = query;
+      field.dispatchEvent(new window.Event('input'));
+      this.clock.runAll();
+    };
+  });
+
+  teardown(function () {
+    for (const workspace of [...this.workspaces]) {
+      workspace.dispose();
+    }
+    this.workspaces = [];
+    this.clock.runAll();
+    this.clock.restore();
+    this.jsdomCleanup();
+  });
+
+  test('injecting multiple workspaces succeeds with distinct search input IDs', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const ws2 = this.injectWorkspace('ws2', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+
+    const cat1 = getSearchCategory(ws1);
+    const cat2 = getSearchCategory(ws2);
+
+    assert.instanceOf(cat1, ToolboxSearchCategory);
+    assert.instanceOf(cat2, ToolboxSearchCategory);
+    assert.notEqual(cat1.getId(), cat2.getId());
+    assert.equal(cat1.getFocusableElement().id, cat1.getId());
+    assert.equal(cat2.getFocusableElement().id, cat2.getId());
+    assert.notEqual(
+      cat1.getFocusableElement().id,
+      cat2.getFocusableElement().id,
+    );
+  });
+
+  test('searching in one workspace does not affect another workspace', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {
+        kind: 'category',
+        name: 'Logic',
+        contents: [{kind: 'block', type: 'controls_if'}],
+      },
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const ws2 = this.injectWorkspace('ws2', [
+      {
+        kind: 'category',
+        name: 'Text',
+        contents: [{kind: 'block', type: 'text_print'}],
+      },
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+
+    const cat1 = getSearchCategory(ws1);
+    const cat2 = getSearchCategory(ws2);
+
+    this.searchInCategory(cat1, 'controls if');
+    assert.deepEqual(flyoutBlockTypes(ws1), ['controls_if']);
+    assert.isEmpty(flyoutBlockTypes(ws2));
+
+    this.searchInCategory(cat2, 'print');
+    assert.deepEqual(flyoutBlockTypes(ws2), ['text_print']);
+    assert.deepEqual(flyoutBlockTypes(ws1), ['controls_if']);
+  });
+
+  test('startSearch shortcut focuses the active workspace search category', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const ws2 = this.injectWorkspace('ws2', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+
+    const cat1 = getSearchCategory(ws1);
+    const cat2 = getSearchCategory(ws2);
+
+    assert.isTrue(
+      Blockly.ShortcutRegistry.registry.onKeyDown(
+        ws1,
+        createStartSearchKeyEvent(),
+      ),
+    );
+    assert.equal(Blockly.getFocusManager().getFocusedNode(), cat1);
+
+    assert.isTrue(
+      Blockly.ShortcutRegistry.registry.onKeyDown(
+        ws2,
+        createStartSearchKeyEvent(),
+      ),
+    );
+    assert.equal(Blockly.getFocusManager().getFocusedNode(), cat2);
+  });
+
+  test('startSearch shortcut returns false for workspace without toolbox-search', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const wsNoSearch = this.injectWorkspace('ws3', [
+      {
+        kind: 'category',
+        name: 'Logic',
+        contents: [{kind: 'block', type: 'controls_if'}],
+      },
+    ]);
+
+    const cat1 = getSearchCategory(ws1);
+
+    assert.isFalse(
+      Blockly.ShortcutRegistry.registry.onKeyDown(
+        wsNoSearch,
+        createStartSearchKeyEvent(),
+      ),
+    );
+    assert.notEqual(Blockly.getFocusManager().getFocusedNode(), cat1);
+  });
+
+  test('disposing one workspace preserves shortcut until the last search workspace is disposed', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const ws2 = this.injectWorkspace('ws2', [
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const cat2 = getSearchCategory(ws2);
+
+    this.disposeWorkspace(ws1);
+
+    assert.isTrue(
+      'startSearch' in Blockly.ShortcutRegistry.registry.getRegistry(),
+    );
+    assert.isTrue(
+      Blockly.ShortcutRegistry.registry.onKeyDown(
+        ws2,
+        createStartSearchKeyEvent(),
+      ),
+    );
+    assert.equal(Blockly.getFocusManager().getFocusedNode(), cat2);
+
+    this.disposeWorkspace(ws2);
+
+    assert.isFalse(
+      'startSearch' in Blockly.ShortcutRegistry.registry.getRegistry(),
+    );
+  });
+
+  test('updateToolbox keeps toolbox-search working without throwing', function () {
+    const ws1 = this.injectWorkspace('ws1', [
+      {
+        kind: 'category',
+        name: 'Logic',
+        contents: [{kind: 'block', type: 'controls_if'}],
+      },
+      {kind: 'search', name: 'Search', contents: []},
+    ]);
+    const oldCat = getSearchCategory(ws1);
+
+    ws1.updateToolbox({
+      kind: 'categoryToolbox',
+      contents: [
+        {
+          kind: 'category',
+          name: 'Text',
+          contents: [{kind: 'block', type: 'text_print'}],
+        },
+        {kind: 'search', name: 'Search', contents: []},
+      ],
+    });
+    this.clock.runAll();
+
+    const newCat = getSearchCategory(ws1);
+    assert.instanceOf(newCat, ToolboxSearchCategory);
+    assert.notEqual(newCat, oldCat);
+    assert.isTrue(
+      Blockly.ShortcutRegistry.registry.onKeyDown(
+        ws1,
+        createStartSearchKeyEvent(),
+      ),
+    );
+    assert.equal(Blockly.getFocusManager().getFocusedNode(), newCat);
+  });
+});
