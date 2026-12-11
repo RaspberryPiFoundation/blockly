@@ -52,12 +52,9 @@ suite('Mutator', function () {
       assert.exists(mutatorWorkspace);
       // Trigger mutator change listener.
       createRenderedBlock(mutatorWorkspace, 'checkbox_block');
-      assertEventNotFired(
-        this.clock,
-        eventListener,
-        Blockly.Events.BlockChange,
-        {element: 'mutation'},
-      );
+      assertEventNotFired(clock, eventListener, Blockly.Events.BlockChange, {
+        element: 'mutation',
+      });
     });
 
     test('XML', async function () {
@@ -188,7 +185,7 @@ suite('Mutator', function () {
 
       assert.isFalse(icon.bubbleIsVisible());
       assertEventNotFired(
-        this.clock,
+        clock,
         eventListener,
         Blockly.Events.BubbleOpen,
         {},
@@ -205,7 +202,7 @@ suite('Mutator', function () {
       await closing;
 
       assertEventNotFired(
-        this.clock,
+        clock,
         eventListener,
         Blockly.Events.BubbleOpen,
         {isOpen: false},
