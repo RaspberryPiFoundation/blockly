@@ -48,28 +48,17 @@ section).
 
 ##### `sharedTestSetup`:
 
-- Sets up sinon fake timers (in some tests you will need to use
-  `this.clock.runAll`).
-- Stubs Blockly.Events.fire to fire immediately (configurable).
-- Sets up automatic cleanup of blockTypes defined though
-  `defineBlocksWithJsonArray`.
-- Declares a few properties on the `this` context that are meant to be
-  accessible:
-  - `this.clock` (but should not be restored else it will cause issues in
-    `sharedTestTeardown`)
-
-The function has one optional `options` parameter to configure setup. Currently,
-it's only used to determine whether to stub `Blockly.Events.fire` to fire
-immediately (will stub by default).
+- Sets up sinon fake timers. Any tests that exercise events or async behavior
+  (e.g. rendering or showing bubbles) should call `clock.runAll()` before
+  asserting.
+- Returns an object with a reference to the sinon fake clock. Callers should not
+  clean up or restore the clock.
 
 ##### `sharedTestTeardown`:
 
 - Disposes of workspace `this.workspace` (depending on where it was defined,
   see Test Requirements section for more information).
 - Restores all stubs.
-- Cleans up all block types added though `defineBlocksWithJsonArray` and
-  `addBlockTypeToCleanup`.
-- Cleans up all messages added though `addMessageToCleanup`.
 - Cleans up all block types added inside of tests.
 - Cleans up all messages added inside of tests.
 - Fails an otherwise passing test that leaves an event group open
