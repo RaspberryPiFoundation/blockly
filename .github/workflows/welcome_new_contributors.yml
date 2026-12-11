@@ -34,4 +34,6 @@ jobs:
             failure, or that you need to double-check the
             [style guide](https://docs.blockly.com/guides/contribute/core/style_guide/).
 
+            - Please disclose AI usage in your PR description. See our [AI policy](https://docs.blockly.com/guides/contribute/core/ai_policy/) for more info.
+
             Thank you for opening this PR! A member of the Blockly team will review it soon.
