@@ -38,8 +38,15 @@ suite('Comments', function () {
     sharedTestTeardown.call(this);
   });
   suite('Visibility and Editability', function () {
+    const eventListener = sinon.spy();
     setup(function () {
       this.block.setCommentText('test text');
+      this.workspace.addChangeListener(eventListener);
+    });
+
+    teardown(function () {
+      eventListener.resetHistory();
+      this.workspace.removeChangeListener(eventListener);
     });
 
     function assertEditable(comment) {
@@ -51,11 +58,13 @@ suite('Comments', function () {
       assert.isFalse(comment.textInputBubble.isEditable());
     }
     test('Editable', async function () {
-      await this.comment.setBubbleVisible(true);
+      const visible = this.comment.setBubbleVisible(true);
+      await this.clock.runAllAsync();
+      await visible;
       assert.isTrue(this.comment.bubbleIsVisible());
       assertEditable(this.comment);
       assertEventFired(
-        this.eventsFireStub,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {bubbleType: 'comment', isOpen: true, type: EventType.BUBBLE_OPEN},
         this.workspace.id,
@@ -65,12 +74,14 @@ suite('Comments', function () {
     test('Not Editable', async function () {
       sinon.stub(this.block, 'isEditable').returns(false);
 
-      await this.comment.setBubbleVisible(true);
+      const visible = this.comment.setBubbleVisible(true);
+      await this.clock.runAllAsync();
+      await visible;
 
       assert.isTrue(this.comment.bubbleIsVisible());
       assertNotEditable(this.comment);
       assertEventFired(
-        this.eventsFireStub,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {bubbleType: 'comment', isOpen: true, type: EventType.BUBBLE_OPEN},
         this.workspace.id,
@@ -78,7 +89,9 @@ suite('Comments', function () {
       );
     });
     test('Editable -> Not Editable', async function () {
-      await this.comment.setBubbleVisible(true);
+      const visible = this.comment.setBubbleVisible(true);
+      await this.clock.runAllAsync();
+      await visible;
       sinon.stub(this.block, 'isEditable').returns(false);
 
       await this.comment.updateEditable();
@@ -86,7 +99,7 @@ suite('Comments', function () {
       assert.isTrue(this.comment.bubbleIsVisible());
       assertNotEditable(this.comment);
       assertEventFired(
-        this.eventsFireStub,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {bubbleType: 'comment', isOpen: true, type: EventType.BUBBLE_OPEN},
         this.workspace.id,
@@ -96,7 +109,9 @@ suite('Comments', function () {
     test('Not Editable -> Editable', async function () {
       const editableStub = sinon.stub(this.block, 'isEditable').returns(false);
 
-      await this.comment.setBubbleVisible(true);
+      const visible = this.comment.setBubbleVisible(true);
+      await this.clock.runAllAsync();
+      await visible;
 
       editableStub.returns(true);
 
@@ -104,7 +119,7 @@ suite('Comments', function () {
       assert.isTrue(this.comment.bubbleIsVisible());
       assertEditable(this.comment);
       assertEventFired(
-        this.eventsFireStub,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {bubbleType: 'comment', isOpen: true, type: EventType.BUBBLE_OPEN},
         this.workspace.id,
@@ -173,10 +188,12 @@ suite('Comments', function () {
     test('Adding an empty comment can be undone', function () {
       const block = this.workspace.newBlock('empty_block');
       block.setCommentText('');
+      this.clock.runAll();
       assert.isNotNull(block.getIcon(Blockly.icons.IconType.COMMENT));
       assert.equal(block.getCommentText(), '');
 
       this.workspace.undo();
+      this.clock.runAll();
 
       assert.isUndefined(block.getIcon(Blockly.icons.IconType.COMMENT));
       assert.isNull(block.getCommentText());
@@ -185,6 +202,7 @@ suite('Comments', function () {
     test('Adding an empty comment can be redone', function () {
       const block = this.workspace.newBlock('empty_block');
       block.setCommentText('');
+      this.clock.runAll();
       this.workspace.undo();
       this.workspace.redo();
 
@@ -195,6 +213,7 @@ suite('Comments', function () {
     test('Adding a non-empty comment can be undone', function () {
       const block = this.workspace.newBlock('empty_block');
       block.setCommentText('hey there');
+      this.clock.runAll();
       assert.isNotNull(block.getIcon(Blockly.icons.IconType.COMMENT));
       assert.equal(block.getCommentText(), 'hey there');
 
@@ -207,6 +226,7 @@ suite('Comments', function () {
     test('Adding a non-empty comment can be redone', function () {
       const block = this.workspace.newBlock('empty_block');
       block.setCommentText('hey there');
+      this.clock.runAll();
       this.workspace.undo();
       this.workspace.redo();
 
@@ -219,7 +239,9 @@ suite('Comments', function () {
       const block = this.workspace.newBlock('empty_block');
       block.setCommentText('test text');
       this.icon = block.getIcon(Blockly.icons.IconType.COMMENT);
-      await this.icon.setBubbleVisible(true);
+      const visible = this.icon.setBubbleVisible(true);
+      this.clock.runAll();
+      await visible;
       this.bubble = this.icon.getBubble();
     });
     function getFocusableAriaLabel(iFocusable) {

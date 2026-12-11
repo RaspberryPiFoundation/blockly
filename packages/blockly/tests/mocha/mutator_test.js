@@ -5,6 +5,7 @@
  */
 
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   createRenderedBlock,
   defineMutatorBlocks,
@@ -17,6 +18,8 @@ import {
 } from './test_helpers/setup_teardown.js';
 
 suite('Mutator', function () {
+  const eventListener = sinon.spy();
+
   setup(function () {
     sharedTestSetup.call(this);
   });
@@ -25,11 +28,14 @@ suite('Mutator', function () {
     setup(function () {
       this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
       defineMutatorBlocks();
+      this.workspace.addChangeListener(eventListener);
     });
 
     teardown(function () {
       Blockly.Extensions.unregister('xml_mutator');
       Blockly.Extensions.unregister('jso_mutator');
+      this.workspace.removeChangeListener(eventListener);
+      eventListener.resetHistory();
       sharedTestTeardown.call(this);
     });
 
@@ -40,9 +46,12 @@ suite('Mutator', function () {
       const mutatorWorkspace = icon.getWorkspace();
       // Trigger mutator change listener.
       createRenderedBlock(mutatorWorkspace, 'checkbox_block');
-      assertEventNotFired(this.eventsFireStub, Blockly.Events.BlockChange, {
-        element: 'mutation',
-      });
+      assertEventNotFired(
+        this.clock,
+        eventListener,
+        Blockly.Events.BlockChange,
+        {element: 'mutation'},
+      );
     });
 
     test('XML', async function () {
@@ -53,8 +62,9 @@ suite('Mutator', function () {
       mutatorWorkspace
         .getBlockById('check_block')
         .setFieldValue('TRUE', 'CHECK');
+      this.clock.runAll();
       assert.isTrue(
-        this.eventsFireStub
+        eventListener
           .getCalls()
           .some(
             ({args}) =>
@@ -73,8 +83,9 @@ suite('Mutator', function () {
       mutatorWorkspace
         .getBlockById('check_block')
         .setFieldValue('TRUE', 'CHECK');
+      this.clock.runAll();
       assertEventFired(
-        this.eventsFireStub,
+        eventListener,
         Blockly.Events.BlockChange,
         {
           element: 'mutation',
@@ -125,8 +136,9 @@ suite('Mutator', function () {
     test('Mutator icon label changes when bubble is opened', async function () {
       const openLabel = getFocusableAriaLabel(this.icon);
       assert.equal(openLabel, 'Close block editor');
-      await this.icon.setBubbleVisible(false);
-
+      const visible = this.icon.setBubbleVisible(false);
+      await this.clock.runAllAsync();
+      await visible;
       const closedLabel = getFocusableAriaLabel(this.icon);
       assert.equal(closedLabel, 'Edit this block');
     });
@@ -142,9 +154,12 @@ suite('Mutator', function () {
       this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
       this.block = createRenderedBlock(this.workspace, 'controls_if');
       this.icon = this.block.getIcon(Blockly.icons.MutatorIcon.TYPE);
+      this.workspace.addChangeListener(eventListener);
     });
 
     teardown(function () {
+      this.workspace.removeChangeListener(eventListener);
+      eventListener.resetHistory();
       sharedTestTeardown.call(this);
     });
 
@@ -155,7 +170,8 @@ suite('Mutator', function () {
 
       assert.isFalse(this.icon.bubbleIsVisible());
       assertEventNotFired(
-        this.eventsFireStub,
+        this.clock,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {},
         this.workspace.id,
@@ -166,11 +182,13 @@ suite('Mutator', function () {
     test('while the bubble is closing does not fire a close event', async function () {
       await this.icon.setBubbleVisible(true);
       const closing = this.icon.setBubbleVisible(false);
+      this.clock.runAll();
       this.block.dispose();
       await closing;
 
       assertEventNotFired(
-        this.eventsFireStub,
+        this.clock,
+        eventListener,
         Blockly.Events.BubbleOpen,
         {isOpen: false},
         this.workspace.id,

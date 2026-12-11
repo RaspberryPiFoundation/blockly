@@ -18,18 +18,22 @@ import {
 } from './test_helpers/setup_teardown.js';
 
 suite('JSO Deserialization', function () {
+  const eventListener = sinon.spy();
   let workspace: Blockly.Workspace;
   let sandbox: sinon.SinonSandbox;
-  let eventsFireStub: sinon.SinonStub;
+  let clock: sinon.SinonFakeTimers;
 
   setup(function (this: Mocha.Context) {
-    ({eventsFireStub} = sharedTestSetup.call(this));
+    ({clock} = sharedTestSetup.call(this));
     sandbox = sinon.createSandbox();
     workspace = new Blockly.Workspace();
+    workspace.addChangeListener(eventListener);
   });
 
   teardown(function (this: Mocha.Context) {
     sandbox.restore();
+    workspace.removeChangeListener(eventListener);
+    eventListener.resetHistory();
     sharedTestTeardown.call(this);
   });
 
@@ -67,9 +71,11 @@ suite('JSO Deserialization', function () {
             ],
           },
         };
+
         Blockly.serialization.workspaces.load(state, workspace);
+        clock.runAll();
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.FinishedLoading,
           {type: Blockly.Events.FINISHED_LOADING},
           workspace.id,
@@ -90,10 +96,12 @@ suite('JSO Deserialization', function () {
           },
         };
         Blockly.Events.setGroup('my group');
+
         Blockly.serialization.workspaces.load(state, workspace);
         Blockly.Events.setGroup(false);
+        clock.runAll();
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.FinishedLoading,
           {'group': 'my group', 'type': Blockly.Events.FINISHED_LOADING},
           workspace.id,
@@ -124,8 +132,10 @@ suite('JSO Deserialization', function () {
             ],
           },
         };
+
         Blockly.serialization.workspaces.load(state, workspace);
-        const calls = eventsFireStub.getCalls();
+        clock.runAll();
+        const calls = eventListener.getCalls();
         const group = calls[0].args[0].group;
         assert.isTrue(calls.every((call) => call.args[0].group == group));
       });
@@ -141,9 +151,11 @@ suite('JSO Deserialization', function () {
             },
           ],
         };
+
         Blockly.serialization.workspaces.load(state, workspace);
+        clock.runAll();
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.VarCreate,
           {
             'varName': 'test',
@@ -168,8 +180,9 @@ suite('JSO Deserialization', function () {
         Blockly.serialization.workspaces.load(state, workspace, {
           recordUndo: true,
         });
+        clock.runAll();
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.VarCreate,
           {
             'varName': 'test',
@@ -194,8 +207,9 @@ suite('JSO Deserialization', function () {
         Blockly.Events.setGroup('my group');
         Blockly.serialization.workspaces.load(state, workspace);
         Blockly.Events.setGroup(false);
+        clock.runAll();
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.VarCreate,
           {
             'varName': 'test',
@@ -221,8 +235,10 @@ suite('JSO Deserialization', function () {
             },
           ],
         };
+
         Blockly.serialization.workspaces.load(state, workspace);
-        const calls = eventsFireStub.getCalls();
+        clock.runAll();
+        const calls = eventListener.getCalls();
         const group = calls[0].args[0].group;
         assert.isTrue(calls.every((call) => call.args[0].group == group));
       });
@@ -252,7 +268,8 @@ suite('JSO Deserialization', function () {
           },
         };
         Blockly.serialization.workspaces.load(state, workspace);
-        const calls = eventsFireStub.getCalls();
+        clock.runAll();
+        const calls = eventListener.getCalls();
         const count = calls.reduce((acc, call) => {
           if (call.args[0] instanceof Blockly.Events.VarCreate) {
             return acc + 1;
@@ -261,7 +278,7 @@ suite('JSO Deserialization', function () {
         }, 0);
         assert.equal(count, 1);
         assertEventFired(
-          eventsFireStub,
+          eventListener,
           Blockly.Events.VarCreate,
           {
             'varName': 'test',
@@ -289,9 +306,11 @@ suite('JSO Deserialization', function () {
               ],
             },
           };
+
           Blockly.serialization.workspaces.load(state, workspace);
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'recordUndo': false, 'type': Blockly.Events.BLOCK_CREATE},
             workspace.id,
@@ -315,8 +334,9 @@ suite('JSO Deserialization', function () {
           Blockly.serialization.workspaces.load(state, workspace, {
             'recordUndo': true,
           });
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'recordUndo': true, 'type': Blockly.Events.BLOCK_CREATE},
             workspace.id,
@@ -338,10 +358,12 @@ suite('JSO Deserialization', function () {
             },
           };
           Blockly.Events.setGroup('my group');
+
           Blockly.serialization.workspaces.load(state, workspace);
           Blockly.Events.setGroup(false);
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'group': 'my group', 'type': Blockly.Events.BLOCK_CREATE},
             workspace.id,
@@ -369,7 +391,9 @@ suite('JSO Deserialization', function () {
             },
           };
           Blockly.serialization.workspaces.load(state, workspace);
-          const calls = eventsFireStub.getCalls();
+
+          clock.runAll();
+          const calls = eventListener.getCalls();
           const group = calls[0].args[0].group;
           assert.isTrue(calls.every((call) => call.args[0].group == group));
         });
@@ -402,8 +426,9 @@ suite('JSO Deserialization', function () {
             },
           };
           Blockly.serialization.workspaces.load(state, workspace);
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {type: Blockly.Events.BLOCK_CREATE},
             workspace.id,
@@ -421,8 +446,9 @@ suite('JSO Deserialization', function () {
             'y': 42,
           };
           Blockly.serialization.blocks.append(state, workspace);
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'recordUndo': false},
             workspace.id,
@@ -440,8 +466,9 @@ suite('JSO Deserialization', function () {
           Blockly.serialization.blocks.append(state, workspace, {
             'recordUndo': true,
           });
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'recordUndo': true, 'type': Blockly.Events.BLOCK_CREATE},
             workspace.id,
@@ -459,8 +486,9 @@ suite('JSO Deserialization', function () {
           Blockly.Events.setGroup('my group');
           Blockly.serialization.blocks.append(state, workspace);
           Blockly.Events.setGroup(false);
+          clock.runAll();
           assertEventFired(
-            eventsFireStub,
+            eventListener,
             Blockly.Events.BlockCreate,
             {'group': 'my group', 'type': Blockly.Events.BLOCK_CREATE},
             workspace.id,

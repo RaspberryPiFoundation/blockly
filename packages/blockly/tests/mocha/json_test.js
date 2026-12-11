@@ -6,7 +6,6 @@
 
 import {assert} from 'chai';
 import {
-  addMessageToCleanup,
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
@@ -180,7 +179,6 @@ suite('JSON Block Definitions', function () {
       const MESSAGE0 = '%{BKY_MESSAGE}';
       const MESSAGE = 'message';
 
-      addMessageToCleanup(this.sharedCleanup, 'MESSAGE');
       Blockly.Msg['MESSAGE'] = MESSAGE;
       Blockly.defineBlocksWithJsonArray([
         {
@@ -240,7 +238,6 @@ suite('JSON Block Definitions', function () {
       const BLOCK_TYPE = 'test_json_dropdown';
       const FIELD_NAME = 'FIELD_NAME';
       const IMAGE1_ALT_TEXT = 'Localized message.';
-      addMessageToCleanup(this.sharedCleanup, 'ALT_TEXT');
       Blockly.Msg['ALT_TEXT'] = IMAGE1_ALT_TEXT;
       const IMAGE0 = {
         'width': 12,

@@ -11,7 +11,6 @@ import {
   defineStatementBlock,
 } from './test_helpers/block_definitions.ts';
 import {
-  createGenUidStubWithReturns,
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
@@ -122,10 +121,6 @@ suite('Connection', function () {
           defineRowBlock();
           defineStatementBlock();
           defineStackBlock();
-
-          createGenUidStubWithReturns(
-            new Array(30).fill().map((_, i) => 'id' + i),
-          );
         });
 
         teardown(function () {

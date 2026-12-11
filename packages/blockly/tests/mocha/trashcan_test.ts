@@ -25,7 +25,6 @@ import {simulateClick} from './test_helpers/user_input.ts';
 suite('Trashcan', function () {
   let workspace: Blockly.WorkspaceSvg;
   let trashcan: Blockly.Trashcan;
-  let eventsFireStub: sinon.SinonStub;
   let clock: sinon.SinonFakeTimers;
 
   function fireDeleteEvent(workspace: Blockly.WorkspaceSvg, xmlString: string) {
@@ -38,6 +37,7 @@ suite('Trashcan', function () {
     const block = Blockly.Xml.domToBlock(xml, workspace);
     const event = new Blockly.Events.BlockDelete(block);
     Blockly.Events.fire(event);
+    clock.runAll();
   }
   function fireNonDeleteEvent(workspace: Blockly.WorkspaceSvg) {
     const event = new Blockly.Events.BlockBase();
@@ -45,6 +45,7 @@ suite('Trashcan', function () {
     event.workspaceId = workspace.id;
 
     Blockly.Events.fire(event);
+    clock.runAll();
   }
 
   function getContents() {
@@ -67,7 +68,7 @@ suite('Trashcan', function () {
   }
 
   setup(function (this: Mocha.Context) {
-    ({eventsFireStub, clock} = sharedTestSetup.call(this));
+    ({clock} = sharedTestSetup.call(this));
     defineBasicBlockWithField();
     defineRowBlock();
     defineRowBlock('row_block2');
@@ -92,6 +93,14 @@ suite('Trashcan', function () {
   });
 
   suite('Events', function () {
+    const eventListener = sinon.spy();
+    setup(function () {
+      workspace.addChangeListener(eventListener);
+    });
+    teardown(function () {
+      workspace.removeChangeListener(eventListener);
+      eventListener.resetHistory();
+    });
     test('Delete', function () {
       fireDeleteEvent(workspace, '<block type="test_field_block"/>');
       assert.equal(getContents().length, 1);
@@ -108,12 +117,11 @@ suite('Trashcan', function () {
       const svgRoot = workspace.getParentSvg().querySelector('.blocklyTrash');
       assert.isNotNull(svgRoot);
       simulateClick(svgRoot);
-
-      assertEventNotFired(eventsFireStub, Blockly.Events.TrashcanOpen, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.TrashcanOpen, {
         type: Blockly.Events.CLICK,
       });
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.Click,
         {targetType: 'workspace', type: Blockly.Events.CLICK},
         workspace.id,
@@ -131,16 +139,16 @@ suite('Trashcan', function () {
       const svgRoot = workspace.getParentSvg().querySelector('.blocklyTrash');
       assert.isNotNull(svgRoot);
       simulateClick(svgRoot);
-
+      clock.runAll();
       sinon.assert.calledOnce(showFlyoutStub);
 
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.TrashcanOpen,
         {isOpen: true, type: Blockly.Events.TRASHCAN_OPEN},
         workspace.id,
       );
-      assertEventNotFired(eventsFireStub, Blockly.Events.Click, {
+      assertEventNotFired(clock, eventListener, Blockly.Events.Click, {
         type: Blockly.Events.TRASHCAN_OPEN,
       });
     });
@@ -148,19 +156,19 @@ suite('Trashcan', function () {
       trashcan.flyout?.setVisible(true);
 
       simulateClick(workspace.svgGroup_);
-
+      clock.runAll();
       assert.isFalse(
         trashcan.flyout?.isVisible(),
         'Expected flyout to be hidden',
       );
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.TrashcanOpen,
         {isOpen: false, type: Blockly.Events.TRASHCAN_OPEN},
         workspace.id,
       );
       assertEventFired(
-        eventsFireStub,
+        eventListener,
         Blockly.Events.Click,
         {targetType: 'workspace', type: Blockly.Events.CLICK},
         workspace.id,

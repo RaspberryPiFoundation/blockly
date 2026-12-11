@@ -205,6 +205,8 @@ export function assertEventFiredShallow(
 
 /**
  * Asserts that an event with the given values was not fired.
+ * @param {!SinonFakeTimers} clock The fake clock to run before asserting, to
+ *    ensure that queued events have fired.
  * @param {!SpyCall} spy The spy to use.
  * @param {function(new:Blockly.Events.Abstract)} instanceType Expected instance
  *    type of event fired.
@@ -214,12 +216,14 @@ export function assertEventFiredShallow(
  * @param {?string=} expectedBlockId Expected block id of event fired.
  */
 export function assertEventNotFired(
+  clock,
   spy,
   instanceType,
   expectedProperties,
   expectedWorkspaceId,
   expectedBlockId,
 ) {
+  clock.runAll();
   if (expectedWorkspaceId !== undefined) {
     expectedProperties.workspaceId = expectedWorkspaceId;
   }

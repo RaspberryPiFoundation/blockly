@@ -231,8 +231,6 @@ inconsistent API is a cost paid by every consumer.
   have to be maintained, and it goes on passing after those internals break. Reach for
   sinon where a real object is genuinely impractical — timers, network, randomness — not
   as the default.
-- **Test-only exports** should be avoided. Where they are unavoidable, prefix them with
-  `TEST_ONLY`.
 
 ### Spelling
 

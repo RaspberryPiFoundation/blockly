@@ -18,7 +18,7 @@ suite('Block Delete Event', function () {
   let workspace: Blockly.Workspace;
 
   setup(function (this: Mocha.Context) {
-    ({clock} = sharedTestSetup.call(this, {fireEventsNow: false}));
+    ({clock} = sharedTestSetup.call(this));
     defineRowBlock();
     workspace = new Blockly.Workspace();
   });

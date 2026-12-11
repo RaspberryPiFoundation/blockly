@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as eventUtils from '#core/events/utils.js';
 import {assert} from 'chai';
 import {runSerializationTestSuite} from '../test_helpers/serialization.js';
 import {
@@ -13,8 +12,9 @@ import {
 } from '../test_helpers/setup_teardown.js';
 
 suite('Logic ternary', function () {
+  let clock;
   setup(function () {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     this.workspace = new Blockly.Workspace();
   });
 
@@ -59,7 +59,7 @@ suite('Logic ternary', function () {
   const testCases = [
     {
       title: 'Empty XML',
-      xml: '<block type="logic_ternary"/>',
+      xml: '<block type="logic_ternary" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
         'type="logic_ternary" id="1"></block>',
@@ -90,7 +90,7 @@ suite('Logic ternary', function () {
       parent
         .getInput(parentInputName)
         .connection.connect(block.outputConnection);
-      eventUtils.TEST_ONLY.fireNow(); // Force synchronous onchange() call.
+      clock.runAll();
       assert.equal(
         block.getParent(),
         parent,
@@ -118,7 +118,7 @@ suite('Logic ternary', function () {
       opt_parent,
     ) {
       block.getInput('THEN').connection.connect(thenInput.outputConnection);
-      eventUtils.TEST_ONLY.fireNow(); // Force synchronous onchange() call.
+      clock.runAll();
       assert.equal(thenInput.getParent(), block, 'THEN is connected');
       if (opt_parent) {
         assert.equal(
@@ -142,7 +142,7 @@ suite('Logic ternary', function () {
       opt_parent,
     ) {
       block.getInput('ELSE').connection.connect(elseInput.outputConnection);
-      eventUtils.TEST_ONLY.fireNow(); // Force synchronous onchange() call.
+      clock.runAll();
       assert.equal(elseInput.getParent(), block, 'ELSE is connected');
       if (opt_parent) {
         assert.equal(

@@ -299,101 +299,126 @@ suite('Utils', function () {
     );
   });
 
-  test('XY_REGEX_', function () {
-    const regex = Blockly.utils.svgMath.TEST_ONLY.XY_REGEX;
-    let m;
-    m = 'INVALID'.match(regex);
-    assert.isNull(m);
+  test('getRelativeXY with transform attribute', function () {
+    const g = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.G, {});
 
-    m = 'translate(10)'.match(regex);
-    assert.equal(m?.[1], '10', 'translate(10), x');
-    assert.isUndefined(m?.[3], 'translate(10), y');
-
-    m = 'translate(11, 12)'.match(regex);
-    assert.equal(m?.[1], '11', 'translate(11, 12), x');
-    assert.equal(m?.[3], '12', 'translate(11, 12), y');
-
-    m = 'translate(13,14)'.match(regex);
-    assert.equal(m?.[1], '13', 'translate(13,14), x');
-    assert.equal(m?.[3], '14', 'translate(13,14), y');
-
-    m = 'translate(15 16)'.match(regex);
-    assert.equal(m?.[1], '15', 'translate(15 16), x');
-    assert.equal(m?.[3], '16', 'translate(15 16), y');
-
-    m = 'translate(1.23456e+42 0.123456e-42)'.match(regex);
-    assert.equal(
-      m?.[1],
-      '1.23456e+42',
-      'translate(1.23456e+42 0.123456e-42), x',
+    let xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(0, 0)),
     );
-    assert.equal(
-      m?.[3],
-      '0.123456e-42',
-      'translate(1.23456e+42 0.123456e-42), y',
+
+    g.setAttribute('transform', 'translate(10)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(10, 0)),
+    );
+
+    g.setAttribute('transform', 'translate(11, 12)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(11, 12)),
+    );
+
+    g.setAttribute('transform', 'translate(13,14)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(13, 14)),
+    );
+
+    g.setAttribute('transform', 'translate(15 16)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(15, 16)),
+    );
+
+    g.setAttribute('transform', 'translate(1.23456e+42 0.123456e-42)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(
+        xy,
+        new Blockly.utils.Coordinate(1.23456e42, 0.123456e-42),
+      ),
     );
   });
 
-  test('XY_STYLE_REGEX_', function () {
-    const regex = Blockly.utils.svgMath.TEST_ONLY.XY_STYLE_REGEX;
-    let m;
-    m = 'INVALID'.match(regex);
-    assert.isNull(m);
+  test('getRelativeXY with style attribute', function () {
+    const g = Blockly.utils.dom.createSvgElement(Blockly.utils.Svg.G, {});
 
-    m = 'transform:translate(9px)'.match(regex);
-    assert.equal(m?.[1], '9', 'transform:translate(9px), x');
-    assert.isUndefined(m?.[3], 'transform:translate(9px), y');
-
-    m = 'transform:translate3d(10px)'.match(regex);
-    assert.equal(m?.[1], '10', 'transform:translate3d(10px), x');
-    assert.isUndefined(m?.[3], 'transform:translate(10px), y');
-
-    m = 'transform: translate(11px, 12px)'.match(regex);
-    assert.equal(m?.[1], '11', 'transform: translate(11px, 12px), x');
-    assert.equal(m?.[3], '12', 'transform: translate(11px, 12px), y');
-
-    m = 'transform: translate(13px,14px)'.match(regex);
-    assert.equal(m?.[1], '13', 'transform: translate(13px,14px), x');
-    assert.equal(m?.[3], '14', 'transform: translate(13px,14px), y');
-
-    m = 'transform: translate(15px 16px)'.match(regex);
-    assert.equal(m?.[1], '15', 'transform: translate(15px 16px), x');
-    assert.equal(m?.[3], '16', 'transform: translate(15px 16px), y');
-
-    m = 'transform: translate(1.23456e+42px 0.123456e-42px)'.match(regex);
-    assert.equal(
-      m?.[1],
-      '1.23456e+42',
-      'transform: translate(1.23456e+42px 0.123456e-42px), x',
-    );
-    assert.equal(
-      m?.[3],
-      '0.123456e-42',
-      'transform: translate(1.23456e+42px 0.123456e-42px), y',
+    let xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(0, 0)),
     );
 
-    m = 'transform:translate3d(20px, 21px, 22px)'.match(regex);
-    assert.equal(m?.[1], '20', 'transform:translate3d(20px, 21px, 22px), x');
-    assert.equal(m?.[3], '21', 'transform:translate3d(20px, 21px, 22px), y');
-
-    m = 'transform:translate3d(23px,24px,25px)'.match(regex);
-    assert.equal(m?.[1], '23', 'transform:translate3d(23px,24px,25px), x');
-    assert.equal(m?.[3], '24', 'transform:translate3d(23px,24px,25px), y');
-
-    m = 'transform:translate3d(26px 27px 28px)'.match(regex);
-    assert.equal(m?.[1], '26', 'transform:translate3d(26px 27px 28px), x');
-    assert.equal(m?.[3], '27', 'transform:translate3d(26px 27px 28px), y');
-
-    m = 'transform:translate3d(1.23456e+42px 0.123456e-42px 42px)'.match(regex);
-    assert.equal(
-      m?.[1],
-      '1.23456e+42',
-      'transform:translate3d(1.23456e+42px 0.123456e-42px 42px), x',
+    g.setAttribute('style', 'transform:translate(9px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(9, 0)),
     );
-    assert.equal(
-      m?.[3],
-      '0.123456e-42',
-      'transform:translate3d(1.23456e+42px 0.123456e-42px 42px), y',
+
+    g.setAttribute('style', 'transform:translate3d(10px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(10, 0)),
+    );
+
+    g.setAttribute('style', 'transform: translate(11px, 12px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(11, 12)),
+    );
+
+    g.setAttribute('style', 'transform: translate(13px,14px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(13, 14)),
+    );
+
+    g.setAttribute('style', 'transform: translate(15px 16px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(15, 16)),
+    );
+
+    g.setAttribute(
+      'style',
+      'transform: translate(1.23456e+42px 0.123456e-42px)',
+    );
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(
+        xy,
+        new Blockly.utils.Coordinate(1.23456e42, 0.123456e-42),
+      ),
+    );
+
+    g.setAttribute('style', 'transform:translate3d(20px, 21px, 22px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(20, 21)),
+    );
+
+    g.setAttribute('style', 'transform:translate3d(23px,24px,25px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(23, 24)),
+    );
+
+    g.setAttribute('style', 'transform:translate3d(26px 27px 28px)');
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(xy, new Blockly.utils.Coordinate(26, 27)),
+    );
+
+    g.setAttribute(
+      'style',
+      'transform:translate3d(1.23456e+42px 0.123456e-42px 42px)',
+    );
+    xy = Blockly.utils.svgMath.getRelativeXY(g);
+    assert.isTrue(
+      Blockly.utils.Coordinate.equals(
+        xy,
+        new Blockly.utils.Coordinate(1.23456e42, 0.123456e-42),
+      ),
     );
   });
 

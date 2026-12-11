@@ -7,8 +7,6 @@
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
-  addBlockTypeToCleanup,
-  addMessageToCleanup,
   sharedTestSetup,
   sharedTestTeardown,
   workspaceTeardown,
@@ -645,7 +643,6 @@ suite('Abstract Fields', function () {
       });
       suite('W/ Msg References', function () {
         setup(function () {
-          addMessageToCleanup(this.sharedCleanup, 'TOOLTIP');
           Blockly.Msg['TOOLTIP'] = 'test tooltip';
         });
         test('JS Constructor', function () {
@@ -670,7 +667,6 @@ suite('Abstract Fields', function () {
           workspaceTeardown.call(this, this.workspace);
         });
         test('Before Append', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -690,7 +686,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, 'tooltip');
         });
         test('After Append', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -710,7 +705,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, 'tooltip');
         });
         test('After Block Creation', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -730,7 +724,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, 'tooltip');
         });
         test('Dynamic Function', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -754,7 +747,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, block.tooltipFunc);
         });
         test('Element', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -777,7 +769,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, block.element);
         });
         test('Null', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -797,7 +788,6 @@ suite('Abstract Fields', function () {
           assert.equal(field.getClickTarget_().tooltip, block);
         });
         test('Undefined', function () {
-          addBlockTypeToCleanup(this.sharedCleanup, 'tooltip');
           Blockly.Blocks['tooltip'] = {
             init: function () {
               const field = new Blockly.FieldTextInput('default');
@@ -854,7 +844,6 @@ suite('Abstract Fields', function () {
 
       suite('W/ Msg References', function () {
         setup(function () {
-          addMessageToCleanup(this.sharedCleanup, 'ARIA_TYPE');
           Blockly.Msg['ARIA_TYPE'] = 'speed';
         });
 

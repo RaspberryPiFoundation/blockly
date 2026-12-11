@@ -14,7 +14,7 @@ import {
 
 suite('Loops', function () {
   setup(function () {
-    sharedTestSetup.call(this, {fireEventsNow: false});
+    sharedTestSetup.call(this);
     this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
   });
 
