@@ -2866,9 +2866,6 @@ export class WorkspaceSvg
     }
   }
 
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return true;

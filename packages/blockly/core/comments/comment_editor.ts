@@ -221,9 +221,11 @@ export class CommentEditor implements IFocusableNode {
   getFocusableElement(): HTMLElement | SVGElement {
     return this.textArea;
   }
+
   getFocusableTree(): IFocusableTree {
     return this.workspace;
   }
+
   onNodeFocus(): void {
     const bbox = Rect.from(this.foreignObject.getBoundingClientRect());
     this.workspace.scrollBoundsIntoView(
@@ -234,7 +236,7 @@ export class CommentEditor implements IFocusableNode {
       ),
     );
   }
-  onNodeBlur(): void {}
+
   canBeFocused(): boolean {
     if (this.id) return true;
     return false;

@@ -63,14 +63,14 @@ export interface IFocusableNode {
    * Implementations may consider scrolling themselves into view here; that is
    * not handled by the focus manager.
    */
-  onNodeFocus(): void;
+  onNodeFocus?(): void;
 
   /**
    * Called when this node loses active focus. It may still have passive focus.
    *
    * This has the same implementation restrictions as onNodeFocus().
    */
-  onNodeBlur(): void;
+  onNodeBlur?(): void;
 
   /**
    * Indicates whether this node allows focus. If this returns false then none
@@ -122,8 +122,9 @@ export function isFocusableNode(obj: any): obj is IFocusableNode {
     obj &&
     typeof obj.getFocusableElement === 'function' &&
     typeof obj.getFocusableTree === 'function' &&
-    typeof obj.onNodeFocus === 'function' &&
-    typeof obj.onNodeBlur === 'function' &&
-    typeof obj.canBeFocused === 'function'
+    (!('onNodeFocus' in obj) || typeof obj.onNodeFocus === 'function') &&
+    (!('onNodeBlur' in obj) || typeof obj.onNodeBlur === 'function') &&
+    typeof obj.canBeFocused === 'function' &&
+    (!('performAction' in obj) || typeof obj.performAction === 'function')
   );
 }

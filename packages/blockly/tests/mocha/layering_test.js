@@ -31,8 +31,6 @@ suite('Layering', function () {
       getFocusableTree: () => {
         throw new Error('Unsupported.');
       },
-      onNodeFocus: () => {},
-      onNodeBlur: () => {},
       canBeFocused: () => false,
     };
   }

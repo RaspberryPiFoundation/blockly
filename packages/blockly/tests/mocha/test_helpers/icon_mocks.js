@@ -12,8 +12,6 @@ import {isSerializable} from '#core/interfaces/i_serializable.js';
 export class MockFocusable {
   getFocusableElement() {}
   getFocusableTree() {}
-  onNodeFocus() {}
-  onNodeBlur() {}
   canBeFocused() {}
 }
 
@@ -59,10 +57,6 @@ export class MockIcon extends MockFocusable {
   getFocusableTree() {
     throw new Error('Unsupported operation in mock.');
   }
-
-  onNodeFocus() {}
-
-  onNodeBlur() {}
 
   canBeFocused() {
     return false;

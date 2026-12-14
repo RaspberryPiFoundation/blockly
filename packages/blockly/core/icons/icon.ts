@@ -190,9 +190,6 @@ export abstract class Icon implements IIcon, IContextMenu {
     (this.sourceBlock as BlockSvg).workspace.scrollBoundsIntoView(bounds);
   }
 
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return true;
