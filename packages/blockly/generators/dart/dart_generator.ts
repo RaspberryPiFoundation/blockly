@@ -43,7 +43,7 @@ export enum Order {
   CASCADE = 15,       // ..
   ASSIGNMENT = 16,    // = *= /= ~/= %= += -= <<= >>= &= ^= |=
   NONE = 99,          // (...)
-}
+};
 
 /**
  * Dart code generator class.
