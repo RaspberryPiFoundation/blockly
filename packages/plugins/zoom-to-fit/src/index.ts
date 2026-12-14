@@ -295,10 +295,6 @@ export class ZoomToFitControl
     return this.workspace;
   }
 
-  onNodeFocus(): void {}
-
-  onNodeBlur(): void {}
-
   canBeFocused(): boolean {
     return true;
   }

@@ -46,9 +46,6 @@ export class WorkspaceFocusTarget implements IFocusableNode, IContextMenu {
     this.workspace.handleWorkspaceFocusTargetFocus();
   }
 
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return true;

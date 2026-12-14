@@ -418,9 +418,6 @@ export class FlyoutButton
     this.workspace.scrollBoundsIntoView(bounds);
   }
 
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return true;
