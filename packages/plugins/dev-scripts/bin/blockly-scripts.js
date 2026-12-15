@@ -23,6 +23,7 @@ const availableScripts = [
   'test',
   'auditFix',
   'test-mocha-interactive',
+  'test-browser',
 ];
 
 const script = args[0];
