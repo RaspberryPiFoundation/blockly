@@ -142,7 +142,10 @@ suite('Lesson authoring context menu', function () {
       assert.isFalse(this.second.isOwnMovable());
 
       this.workspace.undo(false);
-      assert.isFalse(this.first.isOwnMovable(), 'was already locked');
+      assert.isFalse(
+        this.first.isOwnMovable(),
+        'undo should leave a block that was immovable beforehand still immovable',
+      );
       assert.isTrue(this.second.isOwnMovable());
     });
 
