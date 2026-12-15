@@ -5,6 +5,7 @@
   "bin": {
     "blockly-scripts": "./bin/blockly-scripts.js"
   },
+  "main": "./index.js",
   "author": "Blockly Team",
   "keywords": [
     "blockly",
@@ -37,6 +38,7 @@
     "source-map-loader": "^5.0.0",
     "ts-loader": "^9.6.1",
     "typescript": "^6.0.3",
+    "webdriverio": "^10.0.2",
     "webpack": "^5.111.1",
     "webpack-dev-server": "^6.0.0"
   },
