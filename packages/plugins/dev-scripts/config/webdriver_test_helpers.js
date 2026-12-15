@@ -14,18 +14,23 @@
  */
 
 /**
+ * Gets a block's element, searching every workspace, including flyouts and
+ * mutators.
  * @param {object} browser The active WebdriverIO Browser object.
  * @param {string} id The ID of the Blockly block to search for.
- * @param {boolean=} toolbox True if this block is in the toolbox (which must be open already).
- * @returns {Promise<object>} A Promise that resolves to the root SVG element of the block with
- *     the given ID, as an interactable browser element.
+ * @returns {Promise<object>} A Promise that resolves to the root SVG element of
+ *     the block with the given ID, as an interactable browser element.
  */
-export async function getBlockElementById(browser, id, toolbox) {
-  const elem = await browser.$(
-    `${toolbox ? '' : '.blocklySvg'} [data-id="${id}"]`,
-  );
-  elem['id'] = id;
-  return elem;
+export async function getBlockElementById(browser, id) {
+  const elementRef = await browser.execute((id) => {
+    const block = Blockly.common
+      .getAllWorkspaces()
+      .map((ws) => ws.getBlockById(id))
+      .find((b) => b);
+    return block?.getSvgRoot() ?? null;
+  }, id);
+  if (!elementRef) throw new Error(`No block with ID "${id}" found`);
+  return browser.$(elementRef);
 }
 
 /**
