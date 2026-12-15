@@ -9,7 +9,8 @@
     "predeploy": "npm run build && blockly-scripts predeploy",
     "start": "blockly-scripts start",
     "test": "blockly-scripts test",
-    "test-mocha-interactive": "blockly-scripts test-mocha-interactive"
+    "test-mocha-interactive": "blockly-scripts test-mocha-interactive",
+    "test-browser": "blockly-scripts test-browser"
   },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
