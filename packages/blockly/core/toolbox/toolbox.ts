@@ -1010,12 +1010,6 @@ export class Toolbox
     return this;
   }
 
-  /** See IFocusableNode.onNodeFocus. */
-  onNodeFocus(): void {}
-
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return true;

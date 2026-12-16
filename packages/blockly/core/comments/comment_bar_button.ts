@@ -97,9 +97,6 @@ export abstract class CommentBarButton implements IFocusableNode {
     commentView.workspace.scrollBoundsIntoView(bounds);
   }
 
-  /** Called when this button's focusable DOM element loses focus. */
-  onNodeBlur() {}
-
   /** Returns whether this button can be focused. True if it is visible. */
   canBeFocused() {
     return this.isVisible();

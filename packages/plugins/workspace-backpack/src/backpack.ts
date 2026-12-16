@@ -983,10 +983,6 @@ export class Backpack
     return this.workspace_;
   }
 
-  onNodeFocus(): void {}
-
-  onNodeBlur(): void {}
-
   canBeFocused(): boolean {
     return true;
   }

@@ -96,9 +96,6 @@ let positionToField: boolean | null = null;
 /** Callback to FocusManager to return ephemeral focus when the div closes. */
 let returnEphemeralFocus: ReturnEphemeralFocus | null = null;
 
-/** Identifier for shortcut keydown listener used to unbind it. */
-let keydownListener: browserEvents.Data | null = null;
-
 /**
  * Dropdown bounds info object used to encapsulate sizing information about a
  * bounding element (bounding box and width/height).
@@ -130,21 +127,21 @@ export interface PositionMetrics {
  * @internal
  */
 export function createDom() {
-  if (document.querySelector('.blocklyDropDownDiv')) {
-    return; // Already created.
-  }
-  div = document.createElement('div');
+  const id = div?.id ?? idGenerator.getNextUniqueId();
+
+  div = div ?? document.createElement('div');
   div.className = 'blocklyDropDownDiv';
   div.tabIndex = -1;
-  div.id = idGenerator.getNextUniqueId();
+  div.id = id;
   const parentDiv = common.getParentContainer() || document.body;
   parentDiv.appendChild(div);
 
+  content?.remove();
   content = document.createElement('div');
   content.className = 'blocklyDropDownContent';
   div.appendChild(content);
 
-  keydownListener = browserEvents.conditionalBind(
+  browserEvents.conditionalBind(
     content,
     'keydown',
     null,
@@ -154,7 +151,7 @@ export function createDom() {
     },
   );
 
-  arrow = document.createElement('div');
+  arrow = arrow ?? document.createElement('div');
   arrow.className = 'blocklyDropDownArrow';
   div.appendChild(arrow);
 
@@ -205,10 +202,6 @@ export function getContentDiv(): HTMLDivElement {
 
 /** Clear the content of the drop-down. */
 export function clearContent() {
-  if (keydownListener) {
-    browserEvents.unbind(keydownListener);
-    keydownListener = null;
-  }
   div.remove();
   createDom();
 }
