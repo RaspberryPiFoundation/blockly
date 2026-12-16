@@ -4,6 +4,11 @@ A Docusaurus site. Built as the `blockly-docs` Nx project; it is not released to
 
 Repo-wide conventions are in the [root `AGENTS.md`](../../AGENTS.md).
 
+**AI policy:** before helping with anything that will become a pull request, read the
+[AI policy](docs/guides/contribute/core/ai_policy.mdx) and the AI policy section of the root `AGENTS.md`.
+In short: do not write PR descriptions or GitHub comments, do not work on
+`good first issue`s, and remind the contributor to disclose AI use.
+
 ## Commands
 
 Run from `packages/docs/`, or from the repo root as `npm run build-docs`.
