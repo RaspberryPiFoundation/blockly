@@ -22,6 +22,9 @@ packages/plugins/<name>/
     *.mocha.js      # unit tests — the suffix is required, see below
     index.html      # playground page served by `npm start`
     index.ts        # playground setup
+    browser/        # optional WebdriverIO tests, see below
+      index.js      # test page setup
+      *_test.js     # browser tests — the suffix is required
   package.json
   tsconfig.json     # present only for TypeScript plugins
   README.md
@@ -53,6 +56,8 @@ Run these from inside a plugin's directory:
 npm start        # webpack dev server serving test/index.html, with hot reload.
                  # The port is chosen automatically and printed on startup.
 npm test         # bundle test/*.mocha.js with esbuild, then run them under Mocha
+npm run test-mocha-interactive  # run test/*.mocha.js in a browser, reloading on change
+npm run test-browser            # run test/browser/*_test.js in Chrome via WebdriverIO
 npm run build    # production webpack build into dist/
 npm run clean
 npm run lint
@@ -88,13 +93,19 @@ The full convention, including the tags to put in `package.json`, is in
 
 ## Plugin-specific conventions
 
-- **Test files must be named `*.mocha.js`.** `blockly-scripts test` looks only for that
-  pattern; if it finds nothing it prints a warning and exits **0**. A misnamed test file
-  therefore fails silently and CI stays green, so double-check the suffix when adding
-  tests.
-- **Plugin tests are JavaScript.** Core takes TypeScript tests, but the suffix match
-  above is literal, so a `.mocha.ts` file here is skipped without an error. Write plugin
-  tests as `.mocha.js` until that changes.
+- **Test files must match their runner's pattern.** Unit tests are `test/*.mocha.js`
+  and browser tests are `test/browser/*_test.js`. If a runner finds nothing it prints a
+  warning and exits **0**. A misnamed test file therefore fails silently and CI stays
+  green, so double-check the name when adding tests.
+- **Plugin tests are JavaScript**, including in TypeScript plugins. Core takes
+  TypeScript tests, but the pattern match above is literal, so a `.mocha.ts` or
+  `_test.ts` file here is skipped without an error.
+- **Browser tests** cover UI and keyboard navigation that the Node tests can't.
+  `test/browser/index.js` builds the test page: it imports Blockly and the plugin,
+  injects a workspace, and sets `globalThis.Blockly`, which the helpers rely on. Tests
+  run in Node and import `testSetup` and the helpers from `@blockly/dev-scripts`. They
+  run headless when `CI` is set. Through `npm run`, core must already be built; the Nx
+  target builds it.
 - Tests use the `tdd` UI (`suite` / `test`), not BDD.
 - **Plugin UI must be accessible.** The same screen reader and keyboard requirements
   apply here as in core, and the utilities to meet them — `Blockly.utils.aria` and the

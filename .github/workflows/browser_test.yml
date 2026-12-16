@@ -1,4 +1,4 @@
-# This workflow will do a clean install, start the selenium server, and run
+# This workflow will do a clean install, launch Chrome with WebdriverIO, and run
 # all of our browser based tests
 
 name: Run browser manually
@@ -57,6 +57,7 @@ jobs:
 
       - name: Run Test
         run: npm run test-browser
+        working-directory: .
 
         env:
           CI: true

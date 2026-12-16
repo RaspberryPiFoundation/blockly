@@ -70,6 +70,9 @@
           }
         ]
       },
+      "test-browser": {
+        "dependsOn": ["build"]
+      },
       "test-compile-advanced-browser": {
         "dependsOn": [
           "test-compile-advanced"
