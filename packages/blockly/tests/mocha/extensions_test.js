@@ -20,7 +20,7 @@ suite('Extensions', function () {
     sharedTestTeardown.call(this);
     for (let i = 0; i < this.extensionsCleanup_.length; i++) {
       const extension = this.extensionsCleanup_[i];
-      delete Blockly.Extensions.TEST_ONLY.allExtensions[extension];
+      Blockly.Extensions.unregister(extension);
     }
   });
 
@@ -28,9 +28,7 @@ suite('Extensions', function () {
     this.extensionsCleanup_.push('extensions_test_before');
     this.extensionsCleanup_.push('extensions_test_after');
 
-    assert.isUndefined(
-      Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test_before'],
-    );
+    assert.isFalse(Blockly.Extensions.isRegistered('extensions_test_before'));
     const beforeCallback = sinon.spy();
     // Extension defined before the block type is defined.
     Blockly.Extensions.register('extensions_test_before', beforeCallback);
@@ -43,21 +41,13 @@ suite('Extensions', function () {
       },
     ]);
 
-    assert.isUndefined(
-      Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test_after'],
-    );
+    assert.isFalse(Blockly.Extensions.isRegistered('extensions_test_after'));
     const afterCallback = sinon.spy();
     // Extension defined after the block type (but before instantiation).
     Blockly.Extensions.register('extensions_test_after', afterCallback);
 
-    assert.typeOf(
-      Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test_before'],
-      'function',
-    );
-    assert.typeOf(
-      Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test_after'],
-      'function',
-    );
+    assert.isTrue(Blockly.Extensions.isRegistered('extensions_test_before'));
+    assert.isTrue(Blockly.Extensions.isRegistered('extensions_test_after'));
     sinon.assert.notCalled(beforeCallback);
     sinon.assert.notCalled(afterCallback);
 
@@ -133,16 +123,11 @@ suite('Extensions', function () {
         },
       };
 
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_test'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('mixin_test'));
       // Extension defined before the block type is defined.
       Blockly.Extensions.registerMixin('mixin_test', testMixin);
 
-      assert.typeOf(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_test'],
-        'function',
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('mixin_test'));
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -213,9 +198,7 @@ suite('Extensions', function () {
         // Events code calls mutationToDom and expects it to give back a
         // meaningful value.
         Blockly.Events.disable();
-        assert.isUndefined(
-          Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test'],
-        );
+        assert.isFalse(Blockly.Extensions.isRegistered('extensions_test'));
         const helperFunctionSpy = sinon.spy();
         Blockly.Extensions.registerMutator(
           'extensions_test',
@@ -251,9 +234,7 @@ suite('Extensions', function () {
         // Events code calls mutationToDom and expects it to give back a
         // meaningful value.
         Blockly.Events.disable();
-        assert.isUndefined(
-          Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
-        );
+        assert.isFalse(Blockly.Extensions.isRegistered('mutator_test'));
         Blockly.Extensions.registerMutator('mutator_test', {
           domToMutation: function () {
             return 'domToMutationFn';
@@ -286,9 +267,7 @@ suite('Extensions', function () {
         },
       ]);
 
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['missing_extension'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('missing_extension'));
       const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'missing_extension_block');
@@ -302,18 +281,13 @@ suite('Extensions', function () {
         inputList: 'bad inputList', // Defined in constructor
       };
 
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_bad_inputList'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('mixin_bad_inputList'));
       // Extension defined before the block type is defined.
       Blockly.Extensions.registerMixin(
         'mixin_bad_inputList',
         TEST_MIXIN_BAD_INPUTLIST,
       );
-      assert.typeOf(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_bad_inputList'],
-        'function',
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('mixin_bad_inputList'));
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -336,18 +310,13 @@ suite('Extensions', function () {
         colour_: 'bad colour_', // Defined on prototype
       };
 
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_bad_colour_'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('mixin_bad_colour_'));
       // Extension defined before the block type is defined.
       Blockly.Extensions.registerMixin(
         'mixin_bad_colour_',
         TEST_MIXIN_BAD_COLOUR,
       );
-      assert.typeOf(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mixin_bad_colour_'],
-        'function',
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('mixin_bad_colour_'));
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -377,9 +346,7 @@ suite('Extensions', function () {
       // Events code calls mutationToDom and expects it to give back a
       // meaningful value.
       Blockly.Events.disable();
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('mutator_test'));
       Blockly.Extensions.registerMutator('mutator_test', {
         domToMutation: function () {
           return 'domToMutationFn';
@@ -394,9 +361,7 @@ suite('Extensions', function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
-      assert.isNotNull(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('mutator_test'));
       this.workspace.clear();
       Blockly.Events.enable();
     });
@@ -415,9 +380,7 @@ suite('Extensions', function () {
       // Events code calls mutationToDom and expects it to give back a
       // meaningful value.
       Blockly.Events.disable();
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('mutator_test'));
       Blockly.Extensions.registerMixin('mutator_test', {
         domToMutation: function () {
           return 'domToMutationFn';
@@ -432,9 +395,7 @@ suite('Extensions', function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
-      assert.isNotNull(
-        Blockly.Extensions.TEST_ONLY.allExtensions['mutator_test'],
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('mutator_test'));
       this.workspace.clear();
       Blockly.Events.enable();
     });
@@ -453,9 +414,7 @@ suite('Extensions', function () {
       // Events code calls mutationToDom and expects it to give back a
       // meaningful value.
       Blockly.Events.disable();
-      assert.isUndefined(
-        Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test'],
-      );
+      assert.isFalse(Blockly.Extensions.isRegistered('extensions_test'));
       Blockly.Extensions.register('extensions_test', function () {
         return 'extensions_test_fn';
       });
@@ -465,9 +424,7 @@ suite('Extensions', function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
-      assert.isNotNull(
-        Blockly.Extensions.TEST_ONLY.allExtensions['extensions_test'],
-      );
+      assert.isTrue(Blockly.Extensions.isRegistered('extensions_test'));
       this.workspace.clear();
       Blockly.Events.enable();
     });
@@ -475,8 +432,8 @@ suite('Extensions', function () {
     suite('register', function () {
       test('Just a string', function () {
         this.extensionsCleanup_.push('extension_just_a_string');
-        assert.isUndefined(
-          Blockly.Extensions.TEST_ONLY.allExtensions['extension_just_a_string'],
+        assert.isFalse(
+          Blockly.Extensions.isRegistered('extension_just_a_string'),
         );
         assert.throws(function () {
           Blockly.Extensions.register('extension_just_a_string', null);
@@ -485,9 +442,7 @@ suite('Extensions', function () {
 
       test('Null', function () {
         this.extensionsCleanup_.push('extension_is_null');
-        assert.isUndefined(
-          Blockly.Extensions.TEST_ONLY.allExtensions['extension_is_null'],
-        );
+        assert.isFalse(Blockly.Extensions.isRegistered('extension_is_null'));
         assert.throws(function () {
           Blockly.Extensions.register('extension_is_null', null);
         });
@@ -495,11 +450,11 @@ suite('Extensions', function () {
 
       test('Undefined', function () {
         this.extensionsCleanup_.push('extension_is_undefined');
-        assert.isUndefined(
-          Blockly.Extensions.TEST_ONLY.allExtensions['extension_is_undefined'],
+        assert.isFalse(
+          Blockly.Extensions.isRegistered('extension_is_undefined'),
         );
         assert.throws(function () {
-          Blockly.Extensions.register('extension_is_undefined', null);
+          Blockly.Extensions.register('extension_is_undefined', undefined);
         });
       });
     });

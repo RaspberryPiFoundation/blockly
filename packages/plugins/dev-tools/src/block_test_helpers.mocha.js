@@ -225,6 +225,11 @@ export const runSerializationTestSuite = (testCases, blockly = Blockly) => {
     });
     suite('serialization round-trip', function () {
       setup(function () {
+        Blockly.utils.deprecation.warn(
+          'The ID generation stubbing by this test helper',
+          'v13',
+          'v14. Ensure that your initial JSON/XML includes IDs, and/or make the expectedXml/expectedJson property an ES6 getter that determines the IDs that were generated and interpolates them into the expected serialized data that it returns',
+        );
         sinon.stub(blockly.utils.idGenerator.TEST_ONLY, 'genUid').returns('1');
       });
 

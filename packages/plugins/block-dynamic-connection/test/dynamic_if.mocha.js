@@ -215,7 +215,7 @@ suite('If block', function () {
   const testCases = [
     {
       title: 'empty XML',
-      xml: '<block type="dynamic_if"/>',
+      xml: '<block type="dynamic_if" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml"' +
         ' type="dynamic_if" id="1">' +
@@ -369,7 +369,7 @@ suite('If block', function () {
     {
       title: 'multiple nonsequential inputs - old serialization',
       xml:
-        '<block type="dynamic_if" id="1">\n' +
+        '<block type="dynamic_if" id="0">\n' +
         '  <mutation inputs="1,3,2" else="false" next="4"></mutation>\n' +
         '  <value name="IF1">\n' +
         '    <block type="logic_boolean" id="1">\n' +
@@ -416,7 +416,7 @@ suite('If block', function () {
         '</block>\n',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
-        'type="dynamic_if" id="1">\n' +
+        'type="dynamic_if" id="0">\n' +
         '  <mutation elseif="2"></mutation>\n' +
         '  <value name="IF0">\n' +
         '    <block type="logic_boolean" id="1">\n' +

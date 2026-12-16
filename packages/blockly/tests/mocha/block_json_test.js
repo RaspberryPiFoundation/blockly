@@ -382,36 +382,42 @@ suite('Block JSON initialization', function () {
   });
 
   suite('fieldFromJson', function () {
-    setup(function () {
-      this.stub = sinon
-        .stub(Blockly.fieldRegistry.TEST_ONLY, 'fromJsonInternal')
-        .callsFake(function (elem) {
-          switch (elem['type']) {
-            case 'field_label':
-              return 'field_label';
-            case 'field_number':
-              return 'field_number';
-            case 'no_field_prefix_field':
-              return 'no_field_prefix_field';
-            case 'input_prefix_field':
-              return 'input_prefix_field';
-            default:
-              return null;
-          }
-        });
+    class InputPrefixField extends Blockly.Field {
+      static fromJson() {
+        return new this();
+      }
+    }
 
+    class NoFieldPrefixField extends Blockly.Field {
+      static fromJson() {
+        return new this();
+      }
+    }
+
+    setup(function () {
       this.assertField = function (json, expectedType) {
         const block = {
           type: 'test',
           fieldFromJson: Blockly.Block.prototype.fieldFromJson,
           stringToFieldJson: Blockly.Block.prototype.stringToFieldJson,
         };
-        assert.strictEqual(block.fieldFromJson(json), expectedType);
+        if (expectedType === null) {
+          assert.isNull(block.fieldFromJson(json));
+        } else {
+          assert.instanceOf(block.fieldFromJson(json), expectedType);
+        }
       };
+
+      Blockly.fieldRegistry.register(
+        'no_field_prefix_field',
+        NoFieldPrefixField,
+      );
+      Blockly.fieldRegistry.register('input_prefix_field', InputPrefixField);
     });
 
     teardown(function () {
-      this.stub.restore();
+      Blockly.fieldRegistry.unregister('no_field_prefix_field');
+      Blockly.fieldRegistry.unregister('input_prefix_field');
     });
 
     test('Simple field', function () {
@@ -420,7 +426,7 @@ suite('Block JSON initialization', function () {
           'type': 'field_label',
           'text': 'text',
         },
-        'field_label',
+        Blockly.FieldLabel,
       );
     });
 
@@ -438,7 +444,7 @@ suite('Block JSON initialization', function () {
         {
           'type': 'no_field_prefix_field',
         },
-        'no_field_prefix_field',
+        NoFieldPrefixField,
       );
     });
 
@@ -447,7 +453,7 @@ suite('Block JSON initialization', function () {
         {
           'type': 'input_prefix_field',
         },
-        'input_prefix_field',
+        InputPrefixField,
       );
     });
 
@@ -457,7 +463,7 @@ suite('Block JSON initialization', function () {
           'type': 'field_undefined',
           'alt': 'alt text',
         },
-        'field_label',
+        Blockly.FieldLabel,
       );
     });
 
@@ -467,7 +473,7 @@ suite('Block JSON initialization', function () {
           'type': 'input_prefix_bad',
           'alt': 'alt string',
         },
-        'field_label',
+        Blockly.FieldLabel,
       );
     });
 
@@ -480,7 +486,7 @@ suite('Block JSON initialization', function () {
             'name': 'FIELDNAME',
           },
         },
-        'field_number',
+        Blockly.FieldNumber,
       );
     });
 
@@ -502,7 +508,7 @@ suite('Block JSON initialization', function () {
             },
           },
         },
-        'field_label',
+        Blockly.FieldLabel,
       );
     });
 
@@ -527,7 +533,7 @@ suite('Block JSON initialization', function () {
             },
           },
         },
-        'field_number',
+        Blockly.FieldNumber,
       );
     });
 

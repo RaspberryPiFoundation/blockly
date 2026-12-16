@@ -16,7 +16,6 @@ import {
   MockProcedureModel,
 } from './test_helpers/procedures.ts';
 import {
-  createGenUidStubWithReturns,
   sharedTestSetup,
   sharedTestTeardown,
   workspaceTeardown,
@@ -32,7 +31,6 @@ suite('JSO Serialization', function () {
     defineRowBlock();
     defineStatementBlock();
 
-    createGenUidStubWithReturns(new Array(10).fill().map((_, i) => 'id' + i));
     this.variableMap = this.workspace.getVariableMap();
   });
 
@@ -62,7 +60,7 @@ suite('JSO Serialization', function () {
       const block = this.workspace.newBlock('row_block');
       const jso = Blockly.serialization.blocks.save(block);
       assertProperty(jso, 'type', 'row_block');
-      assertProperty(jso, 'id', 'id0');
+      assertProperty(jso, 'id', block.id);
     });
 
     test('saveId false', function () {
@@ -397,7 +395,7 @@ suite('JSO Serialization', function () {
             .connection.connect(
               childBlock.outputConnection || childBlock.previousConnection,
             );
-          return block;
+          return {block, childBlock};
         };
 
         this.createBlockWithShadow = function (blockType, inputName) {
@@ -427,14 +425,17 @@ suite('JSO Serialization', function () {
                 '<shadow type="' + blockType + '" id="test"></shadow>',
               ),
             );
-          return block;
+          return {block, childBlock};
         };
 
         this.assertChild = function (blockType, inputName) {
-          const block = this.createBlockWithChild(blockType, inputName);
+          const {block, childBlock} = this.createBlockWithChild(
+            blockType,
+            inputName,
+          );
           const jso = Blockly.serialization.blocks.save(block);
           this.assertInput(jso, inputName, {
-            'block': {'type': blockType, 'id': 'id2'},
+            'block': {'type': blockType, 'id': childBlock.id},
           });
         };
 
@@ -447,7 +448,7 @@ suite('JSO Serialization', function () {
         };
 
         this.assertOverwrittenShadow = function (blockType, inputName) {
-          const block = this.createBlockWithShadowAndChild(
+          const {block, childBlock} = this.createBlockWithShadowAndChild(
             blockType,
             inputName,
           );
@@ -455,7 +456,7 @@ suite('JSO Serialization', function () {
           this.assertInput(jso, inputName, {
             'block': {
               'type': blockType,
-              'id': 'id2',
+              'id': childBlock.id,
             },
             'shadow': {
               'type': blockType,
@@ -465,7 +466,7 @@ suite('JSO Serialization', function () {
         };
 
         this.assertNoChild = function (blockType, inputName) {
-          const block = this.createBlockWithChild(blockType, inputName);
+          const {block} = this.createBlockWithChild(blockType, inputName);
           const jso = Blockly.serialization.blocks.save(block, {
             addInputBlocks: false,
           });
@@ -481,7 +482,7 @@ suite('JSO Serialization', function () {
         };
 
         this.assertNoOverwrittenShadow = function (blockType, inputName) {
-          const block = this.createBlockWithShadowAndChild(
+          const {block} = this.createBlockWithShadowAndChild(
             blockType,
             inputName,
           );
@@ -534,7 +535,7 @@ suite('JSO Serialization', function () {
             },
             'block': {
               'type': 'text',
-              'id': 'id4',
+              'id': childBlock.id,
               'fields': {
                 'TEXT': '',
               },
@@ -601,11 +602,11 @@ suite('JSO Serialization', function () {
             this.assertInput(jso, 'NAME', {
               'block': {
                 'type': 'stack_block',
-                'id': 'id2',
+                'id': childBlock.id,
                 'next': {
                   'block': {
                     'type': 'stack_block',
-                    'id': 'id4',
+                    'id': grandChildBlock.id,
                   },
                 },
               },
@@ -634,7 +635,7 @@ suite('JSO Serialization', function () {
             const block = this.workspace.newBlock('stack_block');
             const childBlock = this.workspace.newBlock('stack_block');
             block.nextConnection.connect(childBlock.previousConnection);
-            return block;
+            return {block, childBlock};
           };
 
           this.createNextWithShadow = function () {
@@ -656,16 +657,16 @@ suite('JSO Serialization', function () {
                 '<shadow type="stack_block" id="test"></shadow>',
               ),
             );
-            return block;
+            return {block, childBlock};
           };
         });
 
         suite('With serialization', function () {
           test('Child', function () {
-            const block = this.createNextWithChild();
+            const {block, childBlock} = this.createNextWithChild();
             const jso = Blockly.serialization.blocks.save(block);
             assert.deepInclude(jso['next'], {
-              'block': {'type': 'stack_block', 'id': 'id2'},
+              'block': {'type': 'stack_block', 'id': childBlock.id},
             });
           });
 
@@ -678,12 +679,12 @@ suite('JSO Serialization', function () {
           });
 
           test('Overwritten shadow', function () {
-            const block = this.createNextWithShadowAndChild();
+            const {block, childBlock} = this.createNextWithShadowAndChild();
             const jso = Blockly.serialization.blocks.save(block);
             assert.deepInclude(jso['next'], {
               'block': {
                 'type': 'stack_block',
-                'id': 'id2',
+                'id': childBlock.id,
               },
               'shadow': {
                 'type': 'stack_block',
@@ -704,12 +705,12 @@ suite('JSO Serialization', function () {
             assert.deepInclude(jso['next'], {
               'block': {
                 'type': 'statement_block',
-                'id': 'id2',
+                'id': childBlock.id,
                 'inputs': {
                   'NAME': {
                     'block': {
                       'type': 'stack_block',
-                      'id': 'id4',
+                      'id': grandChildBlock.id,
                     },
                   },
                 },
@@ -720,7 +721,7 @@ suite('JSO Serialization', function () {
 
         suite('Without serialization', function () {
           test('Child', function () {
-            const block = this.createNextWithChild();
+            const {block} = this.createNextWithChild();
             const jso = Blockly.serialization.blocks.save(block, {
               addNextBlocks: false,
             });
@@ -736,7 +737,7 @@ suite('JSO Serialization', function () {
           });
 
           test('Overwritten shadow', function () {
-            const block = this.createNextWithShadowAndChild();
+            const {block} = this.createNextWithShadowAndChild();
             const jso = Blockly.serialization.blocks.save(block, {
               addNextBlocks: false,
             });
@@ -752,7 +753,7 @@ suite('JSO Serialization', function () {
           const block = this.workspace.newBlock('variables_get');
           const jso = Blockly.serialization.blocks.save(block);
           assert.deepEqual(jso['fields']['VAR'], {
-            'id': 'id2',
+            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
             'name': 'item',
             'type': '',
           });
@@ -766,7 +767,7 @@ suite('JSO Serialization', function () {
             .connection.connect(childBlock.outputConnection);
           const jso = Blockly.serialization.blocks.save(block);
           assert.deepEqual(jso['inputs']['INPUT']['block']['fields']['VAR'], {
-            'id': 'id4',
+            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
             'name': 'item',
             'type': '',
           });
@@ -778,7 +779,7 @@ suite('JSO Serialization', function () {
           block.nextConnection.connect(childBlock.previousConnection);
           const jso = Blockly.serialization.blocks.save(block);
           assert.deepEqual(jso['next']['block']['fields']['VAR'], {
-            'id': 'id4',
+            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
             'name': 'item',
             'type': '',
           });
@@ -791,7 +792,9 @@ suite('JSO Serialization', function () {
           const jso = Blockly.serialization.blocks.save(block, {
             doFullSerialization: false,
           });
-          assert.deepEqual(jso['fields']['VAR'], {'id': 'id2'});
+          assert.deepEqual(jso['fields']['VAR'], {
+            'id': block.getField('VAR').getValue(),
+          });
           assert.isUndefined(jso['fields']['VAR']['name']);
           assert.isUndefined(jso['fields']['VAR']['type']);
         });
@@ -806,7 +809,7 @@ suite('JSO Serialization', function () {
             doFullSerialization: false,
           });
           assert.deepEqual(jso['inputs']['INPUT']['block']['fields']['VAR'], {
-            'id': 'id4',
+            'id': childBlock.getField('VAR').getValue(),
           });
           assert.isUndefined(
             jso['inputs']['INPUT']['block']['fields']['VAR']['name'],
@@ -824,7 +827,7 @@ suite('JSO Serialization', function () {
             doFullSerialization: false,
           });
           assert.deepEqual(jso['next']['block']['fields']['VAR'], {
-            'id': 'id4',
+            'id': childBlock.getField('VAR').getValue(),
           });
           assert.isUndefined(jso['next']['block']['fields']['VAR']['name']);
           assert.isUndefined(jso['next']['block']['fields']['VAR']['type']);

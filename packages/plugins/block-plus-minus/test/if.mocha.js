@@ -141,7 +141,7 @@ suite('If block', function () {
     const testCases = [
       {
         title: 'Empty Xml',
-        xml: '<block type="controls_if"/>',
+        xml: '<block type="controls_if" id="1"/>',
         expectedXml:
           '<block xmlns="https://developers.google.com/blockly/xml" ' +
           'type="controls_if" id="1"></block>',
@@ -185,6 +185,7 @@ suite('If block', function () {
         title: 'No mutation',
         json: {
           type: 'controls_if',
+          id: '1',
         },
         expectedJson: {
           type: 'controls_if',

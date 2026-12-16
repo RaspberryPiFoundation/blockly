@@ -16,7 +16,6 @@ import {
 } from '../test_helpers/procedures.ts';
 import {runSerializationTestSuite} from '../test_helpers/serialization.js';
 import {
-  createGenUidStubWithReturns,
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
@@ -25,7 +24,7 @@ import {
 
 suite('Procedures', function () {
   setup(function () {
-    sharedTestSetup.call(this, {fireEventsNow: false});
+    sharedTestSetup.call(this);
     this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
     this.workspace
       .getVariableMap()
@@ -955,11 +954,6 @@ suite('Procedures', function () {
   });
 
   suite('caller blocks creating new def blocks', function () {
-    setup(function () {
-      this.TEST_VAR_ID = 'test-id';
-      this.genUidStub = createGenUidStubWithReturns(this.TEST_VAR_ID);
-    });
-
     suite('xml', function () {
       test('callers without defs create new defs', function () {
         const callBlock = Blockly.Xml.domToBlock(
@@ -1044,7 +1038,7 @@ suite('Procedures', function () {
         assertCallBlockStructure(
           callBlock,
           ['y'],
-          [this.TEST_VAR_ID],
+          [this.workspace.getVariableMap().getVariable('y').getId()],
           'do something2',
         );
       });
@@ -1187,7 +1181,7 @@ suite('Procedures', function () {
         assertCallBlockStructure(
           callBlock,
           ['y'],
-          [this.TEST_VAR_ID],
+          [this.workspace.getVariableMap().getVariable('y').getId()],
           'do something2',
         );
       });
@@ -2143,7 +2137,7 @@ suite('Procedures', function () {
       const testCases = [
         {
           title: 'XML - Minimal definition',
-          xml: '<block type="' + testSuite.defType + '"/>',
+          xml: '<block type="' + testSuite.defType + '" id="1"/>',
           expectedXml:
             '<block xmlns="https://developers.google.com/blockly/xml" ' +
             'type="' +
@@ -2160,7 +2154,7 @@ suite('Procedures', function () {
           xml:
             '<block type="' +
             testSuite.defType +
-            '">' +
+            '" id="1">' +
             '  <field name="NAME">do something</field>' +
             '</block>',
           expectedXml:
@@ -2179,7 +2173,7 @@ suite('Procedures', function () {
           xml:
             '<block type="' +
             testSuite.defType +
-            '">\n' +
+            '" id="1">\n' +
             '  <mutation>\n' +
             '    <arg name="x" varid="arg1"></arg>\n' +
             '    <arg name="y" varid="arg2"></arg>\n' +
@@ -2211,7 +2205,7 @@ suite('Procedures', function () {
           xml:
             '<block type="' +
             testSuite.defType +
-            '">\n' +
+            '" id="1">\n' +
             '  <mutation>\n' +
             '    <arg name="preCreatedVar" varid="preCreatedVarId"></arg>\n' +
             '  </mutation>\n' +
@@ -2239,7 +2233,7 @@ suite('Procedures', function () {
         {
           title: 'XML - No statements definition',
           xml:
-            '<block type="procedures_defreturn">\n' +
+            '<block type="procedures_defreturn" id="1">\n' +
             '  <mutation statements="false"></mutation>\n' +
             '  <field name="NAME">do something</field>\n' +
             '</block>',
@@ -2255,7 +2249,7 @@ suite('Procedures', function () {
         },
         {
           title: 'XML - Minimal caller',
-          xml: '<block type="' + testSuite.callType + '"/>',
+          xml: '<block type="' + testSuite.callType + '" id="1"/>',
           expectedXml:
             '<block xmlns="https://developers.google.com/blockly/xml" ' +
             'type="' +
@@ -2272,7 +2266,7 @@ suite('Procedures', function () {
           xml:
             '<block type="' +
             testSuite.callType +
-            '">\n' +
+            '" id="1">\n' +
             '  <mutation name="do something"/>\n' +
             '</block>',
           expectedXml:
@@ -2291,7 +2285,7 @@ suite('Procedures', function () {
           xml:
             '<block type="' +
             testSuite.callType +
-            '">\n' +
+            '" id="1">\n' +
             '  <mutation name="do something">\n' +
             '    <arg name="preCreatedVar"></arg>\n' +
             '  </mutation>\n' +
@@ -2317,6 +2311,7 @@ suite('Procedures', function () {
           title: 'JSON - Minimal definition',
           json: {
             'type': testSuite.defType,
+            'id': '1',
           },
           expectedJson: {
             'type': testSuite.defType,
@@ -2333,6 +2328,7 @@ suite('Procedures', function () {
           title: 'JSON - Common definition',
           json: {
             'type': testSuite.defType,
+            'id': '1',
             'fields': {
               'NAME': 'do something',
             },
@@ -2352,6 +2348,7 @@ suite('Procedures', function () {
           title: 'JSON - With vars definition',
           json: {
             'type': testSuite.defType,
+            'id': '1',
             'fields': {
               'NAME': 'do something',
             },
@@ -2400,6 +2397,7 @@ suite('Procedures', function () {
           title: 'JSON - With pre-created vars definition',
           json: {
             'type': testSuite.defType,
+            'id': '1',
             'extraState': {
               'params': [
                 {
@@ -2440,6 +2438,7 @@ suite('Procedures', function () {
           title: 'JSON - No statements definition',
           json: {
             'type': 'procedures_defreturn',
+            'id': '1',
             'fields': {
               'NAME': 'do something',
             },
@@ -2465,6 +2464,7 @@ suite('Procedures', function () {
           title: 'JSON - Minimal caller',
           json: {
             'type': testSuite.callType,
+            'id': '1',
           },
           expectedJson: {
             'type': testSuite.callType,
@@ -2481,6 +2481,7 @@ suite('Procedures', function () {
           title: 'JSON - Common caller',
           json: {
             'type': testSuite.callType,
+            'id': '1',
             'extraState': {
               'name': 'do something',
             },
@@ -2500,6 +2501,7 @@ suite('Procedures', function () {
           title: 'JSON - With pre-created vars caller',
           json: {
             'type': testSuite.callType,
+            'id': '1',
             'extraState': {
               'name': 'do something',
               'params': ['preCreatedVar'],

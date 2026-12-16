@@ -73,12 +73,6 @@ export class FlyoutSeparator implements IBoundedElement, IFocusableNode {
     throw new Error('Cannot be focused');
   }
 
-  /** See IFocusableNode.onNodeFocus. */
-  onNodeFocus(): void {}
-
-  /** See IFocusableNode.onNodeBlur. */
-  onNodeBlur(): void {}
-
   /** See IFocusableNode.canBeFocused. */
   canBeFocused(): boolean {
     return false;

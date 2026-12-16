@@ -31,7 +31,7 @@ suite('WorkspaceSvg', function () {
   } = {};
 
   setup(function (this: Mocha.Context) {
-    ({clock} = sharedTestSetup.call(this, {fireEventsNow: false}));
+    ({clock} = sharedTestSetup.call(this));
     const toolbox = document.getElementById('toolbox-categories');
     assert.isNotNull(toolbox);
     workspace = Blockly.inject('blocklyDiv', {
@@ -441,10 +441,12 @@ suite('WorkspaceSvg', function () {
           ),
           workspace,
         );
-        clock.runAll();
-        assertEventNotFired(changeListenerSpy, Blockly.Events.ViewportChange, {
-          type: Blockly.Events.VIEWPORT_CHANGE,
-        });
+        assertEventNotFired(
+          clock,
+          changeListenerSpy,
+          Blockly.Events.ViewportChange,
+          {type: Blockly.Events.VIEWPORT_CHANGE},
+        );
       });
       test("domToWorkspace at 0,0 that doesn't trigger scroll", function () {
         // 4 blocks with space in center.
@@ -466,10 +468,12 @@ suite('WorkspaceSvg', function () {
         resetEventHistory(changeListenerSpy);
         // Add block in center of other blocks, not triggering scroll.
         Blockly.Xml.domToWorkspace(xmlDom, workspace);
-        clock.runAll();
-        assertEventNotFired(changeListenerSpy, Blockly.Events.ViewportChange, {
-          type: Blockly.Events.VIEWPORT_CHANGE,
-        });
+        assertEventNotFired(
+          clock,
+          changeListenerSpy,
+          Blockly.Events.ViewportChange,
+          {type: Blockly.Events.VIEWPORT_CHANGE},
+        );
       });
       test('domToWorkspace multiple blocks triggers one viewport event', function () {
         const addingMultipleBlocks = () => {

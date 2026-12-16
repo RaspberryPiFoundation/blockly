@@ -381,6 +381,7 @@ suite('Keyboard Shortcut Items', function () {
       this.disposeSpy = sinon.spy(this.comment, 'dispose');
 
       this.injectionDiv.dispatchEvent(keyEvent);
+      this.clock.runAll();
 
       const deleteEvents = this.workspace
         .getUndoStack()
@@ -839,7 +840,9 @@ suite('Keyboard Shortcut Items', function () {
       test('Focuses root workspace when a mutator block is focused', async function () {
         const block = this.workspace.newBlock('controls_if');
         const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-        await icon.setBubbleVisible(true);
+        const visible = icon.setBubbleVisible(true);
+        this.clock.runAll();
+        await visible;
         const mutatorWorkspace = icon.getWorkspace();
         this.testFocusChange(mutatorWorkspace.getAllBlocks()[0]);
       });
@@ -847,7 +850,9 @@ suite('Keyboard Shortcut Items', function () {
       test("Focuses workspace when a mutator's flyout is focused", async function () {
         const block = this.workspace.newBlock('controls_if');
         const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-        await icon.setBubbleVisible(true);
+        const visible = icon.setBubbleVisible(true);
+        this.clock.runAll();
+        await visible;
         const mutatorFlyoutWorkspace = icon
           .getWorkspace()
           .getFlyout()
@@ -1054,7 +1059,9 @@ suite('Keyboard Shortcut Items', function () {
     test('Focuses mutator flyout when mutator workspace is focused', async function () {
       const block = this.workspace.newBlock('controls_if');
       const icon = block.getIcon(Blockly.icons.MutatorIcon.TYPE);
-      await icon.setBubbleVisible(true);
+      const visible = icon.setBubbleVisible(true);
+      this.clock.runAll();
+      await visible;
       const mutatorWorkspace = icon.getWorkspace();
       Blockly.getFocusManager().focusTree(mutatorWorkspace);
       const event = createKeyDownEvent(Blockly.utils.KeyCodes.T);
@@ -1730,7 +1737,9 @@ suite('Keyboard Shortcut Items', function () {
       block.render();
       block.setCommentText('Hello');
       const icon = block.getIcon(Blockly.icons.CommentIcon.TYPE);
-      await icon.setBubbleVisible(true);
+      const visible = icon.setBubbleVisible(true);
+      this.clock.runAll();
+      await visible;
       Blockly.getFocusManager().focusNode(icon.getBubble());
 
       const event = createKeyDownEvent(Blockly.utils.KeyCodes.ENTER);
@@ -1760,24 +1769,25 @@ suite('Keyboard Shortcut Items', function () {
         const icon = block.getIcon(iconType);
         Blockly.getFocusManager().focusNode(icon);
 
-        const bubbleShown = new Promise((resolve) => {
-          this.workspace.addChangeListener((event) => {
-            if (event.type === Blockly.Events.BUBBLE_OPEN) {
-              resolve();
-            }
-          });
-        });
+        const eventListener = sinon.spy();
+        this.workspace.addChangeListener(eventListener);
 
         const event = createKeyDownEvent(Blockly.utils.KeyCodes.ENTER);
         this.workspace.getInjectionDiv().dispatchEvent(event);
 
-        this.clock.tick(100);
+        await this.clock.runAllAsync();
 
-        await bubbleShown;
+        assert.isTrue(
+          eventListener
+            .getCalls()
+            .some(({args}) => args[0].type === Blockly.Events.BUBBLE_OPEN),
+        );
         assert.strictEqual(
           Blockly.getFocusManager().getFocusedNode(),
           icon.getBubble(),
         );
+
+        this.workspace.removeChangeListener(eventListener);
       }
     });
 

@@ -60,7 +60,7 @@ export enum Order {
   YIELD = 17,            // yield
   COMMA = 18,            // ,
   NONE = 99,             // (...)
-}
+};
 
 /**
  * JavaScript code generator class.

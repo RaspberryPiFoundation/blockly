@@ -17,7 +17,7 @@ import {
 
 suite('Clipboard', function () {
   setup(function () {
-    this.clock = sharedTestSetup.call(this, {fireEventsNow: false}).clock;
+    this.clock = sharedTestSetup.call(this).clock;
     this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
   });
 

@@ -13,8 +13,9 @@ import {
 import {simulateClick} from './test_helpers/user_input.ts';
 
 suite('Comment Deserialization', function () {
+  let clock;
   setup(function () {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     Blockly.defineBlocksWithJsonArray([
       {
         'type': 'empty_block',
@@ -61,6 +62,7 @@ suite('Comment Deserialization', function () {
       const block = workspace.getAllBlocks()[0];
       const icon = block.getIcon(Blockly.icons.CommentIcon.TYPE);
       icon.setBubbleVisible(true);
+      clock.runAll();
       // Check comment bubble size.
       const bubbleSize = icon.getBubbleSize();
       assert.isNotNaN(bubbleSize.width);
@@ -72,9 +74,11 @@ suite('Comment Deserialization', function () {
       this.block = createBlock(this.workspace);
       // Delete block.
       this.block.checkAndDelete();
+      clock.runAll();
       assert.equal(this.workspace.getAllBlocks().length, 0);
       // Open trashcan.
       simulateClick(this.workspace.trashcan.svgGroup);
+      clock.runAll();
       // Place from trashcan.
       simulateClick(
         this.workspace.trashcan.flyout.svgGroup_.querySelector('.blocklyPath'),
@@ -88,6 +92,7 @@ suite('Comment Deserialization', function () {
       this.block = createBlock(this.workspace);
       // Delete block.
       this.block.checkAndDelete();
+      clock.runAll();
       assert.equal(this.workspace.getAllBlocks().length, 0);
       // Undo.
       this.workspace.undo();
@@ -98,13 +103,16 @@ suite('Comment Deserialization', function () {
     test('Redo', function () {
       // Create block.
       this.block = createBlock(this.workspace);
+      clock.runAll();
       // Undo & undo.
       this.workspace.undo();
       this.workspace.undo();
+      clock.runAll();
       assert.equal(this.workspace.getAllBlocks().length, 0);
       // Redo & redo.
       this.workspace.redo();
       this.workspace.redo();
+      clock.runAll();
       assert.equal(this.workspace.getAllBlocks().length, 1);
       // Check comment.
       assertComment(this.workspace, 'test text');
