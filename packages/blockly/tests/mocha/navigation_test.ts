@@ -648,7 +648,9 @@ suite('NavigationFunctions', function () {
       const output = blocks.fieldWithOutput.outputConnection;
       assert.exists(output);
       const prevNode = workspace.getNavigator().getPreviousSibling(output);
-      assert.equal(blocks.statementInput1.getField('NAME2'), prevNode);
+      const field: Blockly.IFocusableNode | null =
+        blocks.statementInput1.getField('NAME2');
+      assert.equal(field, prevNode);
     });
     test('fromFieldToNull', function () {
       const field = blocks.statementInput1.inputList[0].fieldRow[0];
