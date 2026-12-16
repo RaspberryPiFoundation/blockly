@@ -626,7 +626,7 @@ export class FocusManager {
         tree.getRootFocusableNode().getFocusableElement().tabIndex = -1;
       }
     }
-    node.onNodeFocus();
+    node.onNodeFocus?.();
     this.lockFocusStateChanges = false;
 
     // The tab index should be set in all cases where:
@@ -675,7 +675,7 @@ export class FocusManager {
         tree.getRootFocusableNode().getFocusableElement().tabIndex = 0;
       }
     }
-    node.onNodeBlur();
+    node.onNodeBlur?.();
     this.lockFocusStateChanges = false;
 
     if (tree !== nextTree) {

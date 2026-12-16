@@ -11,7 +11,6 @@ const sinon = require('sinon');
 const {
   assertCallBlockStructure,
   assertDefBlockStructure,
-  createGenUidStubWithReturns,
   createProcCallBlock,
   createProcDefBlock,
 } = require('./procedure_test_helpers');
@@ -33,6 +32,8 @@ suite('Procedures', function () {
       '<!DOCTYPE html><div id="blocklyDiv"></div>',
       {pretendToBeVisual: true},
     );
+    globalThis.requestAnimationFrame = window.requestAnimationFrame;
+    globalThis.cancelAnimationFrame = window.cancelAnimationFrame;
 
     this.sandbox = sinon.createSandbox();
     globalThis.clock = this.sandbox.useFakeTimers();
@@ -95,6 +96,8 @@ suite('Procedures', function () {
     delete Blockly.Blocks['row_block'];
     this.sandbox.restore();
     this.jsdomCleanup();
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
   });
 
   suite('updating data models', function () {
@@ -1465,15 +1468,6 @@ suite('Procedures', function () {
   });
 
   suite('caller blocks creating new def blocks', function () {
-    setup(function () {
-      this.TEST_VAR_ID = 'test-id';
-      this.genUidStub = createGenUidStubWithReturns(this.TEST_VAR_ID);
-    });
-
-    teardown(function () {
-      this.genUidStub.restore();
-    });
-
     suite('xml', function () {
       test('callers that can find models do not create defs', function () {
         this.workspace
@@ -1577,7 +1571,7 @@ suite('Procedures', function () {
         assertCallBlockStructure(
           callBlock,
           ['y'],
-          [this.TEST_VAR_ID],
+          [this.workspace.getVariableMap().getVariable('y').getId()],
           'do something2',
         );
       });
@@ -1744,7 +1738,7 @@ suite('Procedures', function () {
         assertCallBlockStructure(
           callBlock,
           ['y'],
-          [this.TEST_VAR_ID],
+          [this.workspace.getVariableMap().getVariable('y').getId()],
           'do something2',
         );
       });
@@ -2232,7 +2226,7 @@ suite('Procedures', function () {
   const xmlTestCases = [
     {
       title: 'XML - Minimal definition',
-      xml: '<block type="procedures_defnoreturn"/>',
+      xml: '<block type="procedures_defnoreturn" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
         'type="procedures_defnoreturn" id="1">\n' +
@@ -2245,7 +2239,7 @@ suite('Procedures', function () {
     {
       title: 'XML - Common definition',
       xml:
-        '<block type="procedures_defnoreturn">' +
+        '<block type="procedures_defnoreturn" id="1">' +
         '  <field name="NAME">do something</field>' +
         '</block>',
       expectedXml:
@@ -2260,7 +2254,7 @@ suite('Procedures', function () {
     {
       title: 'XML - With vars definition',
       xml:
-        '<block type="procedures_defnoreturn">\n' +
+        '<block type="procedures_defnoreturn" id="1">\n' +
         '  <mutation>\n' +
         '    <arg name="x" varid="arg1"></arg>\n' +
         '    <arg name="y" varid="arg2"></arg>\n' +
@@ -2283,7 +2277,7 @@ suite('Procedures', function () {
     {
       title: 'XML - With pre-created vars definition',
       xml:
-        '<block type="procedures_defnoreturn">\n' +
+        '<block type="procedures_defnoreturn" id="1">\n' +
         '  <mutation>\n' +
         '    <arg name="preCreatedVar" varid="preCreatedVarId"></arg>\n' +
         '  </mutation>\n' +
@@ -2309,7 +2303,7 @@ suite('Procedures', function () {
     {
       title: 'XML - No statements definition',
       xml:
-        '<block type="procedures_defreturn">\n' +
+        '<block type="procedures_defreturn" id="1">\n' +
         '  <mutation statements="false"></mutation>\n' +
         '  <field name="NAME">do something</field>\n' +
         '</block>',
@@ -2325,7 +2319,7 @@ suite('Procedures', function () {
     },
     {
       title: 'XML - Minimal caller',
-      xml: '<block type="procedures_callnoreturn"/>',
+      xml: '<block type="procedures_callnoreturn" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
         'type="procedures_callnoreturn" id="1">\n' +
@@ -2338,7 +2332,7 @@ suite('Procedures', function () {
     {
       title: 'XML - Common caller',
       xml:
-        '<block type="procedures_callnoreturn">\n' +
+        '<block type="procedures_callnoreturn" id="1">\n' +
         '  <mutation name="do something"/>\n' +
         '</block>',
       expectedXml:
@@ -2353,7 +2347,7 @@ suite('Procedures', function () {
     {
       title: 'XML - With pre-created vars caller',
       xml:
-        '<block type="procedures_callnoreturn">\n' +
+        '<block type="procedures_callnoreturn" id="1">\n' +
         '  <mutation name="do something">\n' +
         '    <arg name="preCreatedVar"></arg>\n' +
         '  </mutation>\n' +
@@ -2377,17 +2371,23 @@ suite('Procedures', function () {
       title: 'JSON - Minimal definition',
       json: {
         type: 'procedures_defnoreturn',
-      },
-      expectedJson: {
-        type: 'procedures_defnoreturn',
         id: '1',
-        fields: {
-          NAME: 'unnamed',
-        },
-        extraState: {
-          procedureId: '1',
-          fullSerialization: true,
-        },
+      },
+      get expectedJson() {
+        const procedureId = Blockly.getMainWorkspace()
+          .getProcedureMap()
+          .getProcedures()[0].id;
+        return {
+          type: 'procedures_defnoreturn',
+          id: '1',
+          fields: {
+            NAME: 'unnamed',
+          },
+          extraState: {
+            procedureId,
+            fullSerialization: true,
+          },
+        };
       },
       assertBlockStructure: (block) => {
         assertDefBlockStructure(block, false);
@@ -2397,20 +2397,26 @@ suite('Procedures', function () {
       title: 'JSON - Common definition',
       json: {
         type: 'procedures_defnoreturn',
-        fields: {
-          NAME: 'do something',
-        },
-      },
-      expectedJson: {
-        type: 'procedures_defnoreturn',
         id: '1',
         fields: {
           NAME: 'do something',
         },
-        extraState: {
-          procedureId: '1',
-          fullSerialization: true,
-        },
+      },
+      get expectedJson() {
+        const procedureId = Blockly.getMainWorkspace()
+          .getProcedureMap()
+          .getProcedures()[0].id;
+        return {
+          type: 'procedures_defnoreturn',
+          id: '1',
+          fields: {
+            NAME: 'do something',
+          },
+          extraState: {
+            procedureId,
+            fullSerialization: true,
+          },
+        };
       },
       assertBlockStructure: (block) => {
         assertDefBlockStructure(block, false);
@@ -2420,44 +2426,52 @@ suite('Procedures', function () {
       title: 'JSON - With vars definition',
       json: {
         type: 'procedures_defnoreturn',
-        fields: {
-          NAME: 'do something',
-        },
-        extraState: {
-          params: [
-            {
-              name: 'x',
-              id: 'arg1',
-            },
-            {
-              name: 'y',
-              id: 'arg2',
-            },
-          ],
-        },
-      },
-      expectedJson: {
-        type: 'procedures_defnoreturn',
         id: '1',
         fields: {
           NAME: 'do something',
         },
         extraState: {
-          procedureId: '1',
-          fullSerialization: true,
           params: [
             {
               name: 'x',
               id: 'arg1',
-              paramId: '1',
+              paramId: '2',
             },
             {
               name: 'y',
               id: 'arg2',
-              paramId: '1',
+              paramId: '3',
             },
           ],
         },
+      },
+      get expectedJson() {
+        const procedureId = Blockly.getMainWorkspace()
+          .getProcedureMap()
+          .getProcedures()[0].id;
+        return {
+          type: 'procedures_defnoreturn',
+          id: '1',
+          fields: {
+            NAME: 'do something',
+          },
+          extraState: {
+            procedureId,
+            fullSerialization: true,
+            params: [
+              {
+                name: 'x',
+                id: 'arg1',
+                paramId: '2',
+              },
+              {
+                name: 'y',
+                id: 'arg2',
+                paramId: '3',
+              },
+            ],
+          },
+        };
       },
       assertBlockStructure: (block) => {
         assertDefBlockStructure(block, false, ['x', 'y'], ['arg1', 'arg2']);
@@ -2467,11 +2481,13 @@ suite('Procedures', function () {
       title: 'JSON - With pre-created vars definition',
       json: {
         type: 'procedures_defnoreturn',
+        id: '1',
         extraState: {
           params: [
             {
               name: 'preCreatedVar',
               id: 'preCreatedVarId',
+              paramId: '2',
             },
           ],
         },
@@ -2479,23 +2495,28 @@ suite('Procedures', function () {
           NAME: 'do something',
         },
       },
-      expectedJson: {
-        type: 'procedures_defnoreturn',
-        id: '1',
-        fields: {
-          NAME: 'do something',
-        },
-        extraState: {
-          procedureId: '1',
-          fullSerialization: true,
-          params: [
-            {
-              name: 'preCreatedVar',
-              id: 'preCreatedVarId',
-              paramId: '1',
-            },
-          ],
-        },
+      get expectedJson() {
+        const procedureId = Blockly.getMainWorkspace()
+          .getProcedureMap()
+          .getProcedures()[0].id;
+        return {
+          type: 'procedures_defnoreturn',
+          id: '1',
+          fields: {
+            NAME: 'do something',
+          },
+          extraState: {
+            procedureId,
+            fullSerialization: true,
+            params: [
+              {
+                name: 'preCreatedVar',
+                id: 'preCreatedVarId',
+                paramId: '2',
+              },
+            ],
+          },
+        };
       },
       assertBlockStructure: (block) => {
         assertDefBlockStructure(
@@ -2510,6 +2531,7 @@ suite('Procedures', function () {
       title: 'JSON - No statements definition',
       json: {
         type: 'procedures_defreturn',
+        id: '1',
         fields: {
           NAME: 'do something',
         },
@@ -2517,17 +2539,22 @@ suite('Procedures', function () {
           hasStatements: false,
         },
       },
-      expectedJson: {
-        type: 'procedures_defreturn',
-        id: '1',
-        fields: {
-          NAME: 'do something',
-        },
-        extraState: {
-          procedureId: '1',
-          fullSerialization: true,
-          hasStatements: false,
-        },
+      get expectedJson() {
+        const procedureId = Blockly.getMainWorkspace()
+          .getProcedureMap()
+          .getProcedures()[0].id;
+        return {
+          type: 'procedures_defreturn',
+          id: '1',
+          fields: {
+            NAME: 'do something',
+          },
+          extraState: {
+            procedureId,
+            fullSerialization: true,
+            hasStatements: false,
+          },
+        };
       },
       assertBlockStructure: (block) => {
         assertDefBlockStructure(block, true, [], [], false);
@@ -2537,6 +2564,7 @@ suite('Procedures', function () {
       title: 'JSON - Minimal caller',
       json: {
         type: 'procedures_callnoreturn',
+        id: '1',
       },
       expectedJson: {
         type: 'procedures_callnoreturn',
@@ -2553,6 +2581,7 @@ suite('Procedures', function () {
       title: 'JSON - Common caller',
       json: {
         type: 'procedures_callnoreturn',
+        id: '1',
         extraState: {
           name: 'do something',
         },
@@ -2572,6 +2601,7 @@ suite('Procedures', function () {
       title: 'JSON - With pre-created vars caller',
       json: {
         type: 'procedures_callnoreturn',
+        id: '1',
         extraState: {
           name: 'do something',
           params: ['preCreatedVar'],

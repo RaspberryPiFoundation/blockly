@@ -148,29 +148,6 @@ if (!process.env.BLOCKLY_TEST_CONSOLE) {
   }
 }
 
-// Make sinon's fake clock advance with real time.
-//
-// sharedTestSetup() freezes the clock, and JSDom drives requestAnimationFrame
-// off setTimeout, so frames only run when something advances the clock. The
-// only thing that does so mid-test is the Events.fire stub's clock.runAll(), so
-// a queueRender() landing after the last fired event leaves its frame unrun —
-// and with it the finishQueuedRenders() promise it would resolve. Any test
-// awaiting that promise then hangs until teardown. Advancing with real time
-// keeps frames flowing without giving up the clock's manual tick/runAll
-// control, which tests still rely on.
-//
-// Browsers do not need this: there, sinon fakes requestAnimationFrame itself
-// rather than JSDom's setTimeout-backed one, so the browser harness (which does
-// not load this file) is unaffected.
-const createSandbox = sinon.createSandbox.bind(sinon);
-sinon.createSandbox = function (...args) {
-  const sandbox = createSandbox(...args);
-  const useFakeTimers = sandbox.useFakeTimers.bind(sandbox);
-  sandbox.useFakeTimers = (config = {}) =>
-    useFakeTimers({...config, shouldAdvanceTime: true});
-  return sandbox;
-};
-
 // Install geometry stubs (getBBox/getCTM/getScreenCTM/createSVGPoint, canvas
 // text measurement) that JSDom does not implement.
 installSvgLayoutStubs(window);

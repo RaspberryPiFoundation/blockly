@@ -247,7 +247,9 @@ suite('Keyboard navigation on Blocks', function () {
     block.setCommentText('hello');
     const commentIcon = block.getIcon(Blockly.icons.IconType.COMMENT);
     assert.isDefined(commentIcon);
-    await commentIcon.setBubbleVisible(true);
+    const visible = commentIcon.setBubbleVisible(true);
+    clock.runAll();
+    await visible;
 
     Blockly.getFocusManager().focusNode(commentIcon);
     pressKey(workspace, Blockly.utils.KeyCodes.RIGHT);
@@ -369,7 +371,9 @@ suite('Keyboard navigation on Blocks', function () {
     const commentIcon = workspace
       .getBlockById('p5_canvas_1')
       ?.getIcon(Blockly.icons.IconType.COMMENT);
-    await commentIcon?.setBubbleVisible(true);
+    const visible = commentIcon?.setBubbleVisible(true);
+    clock.runAll();
+    await visible;
     focusBlockField(workspace, 'p5_canvas_1', 'WIDTH');
     pressKey(workspace, Blockly.utils.KeyCodes.LEFT);
     assert.equal(

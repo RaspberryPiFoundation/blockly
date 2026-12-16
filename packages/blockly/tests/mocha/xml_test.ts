@@ -7,8 +7,6 @@
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
-  addBlockTypeToCleanup,
-  createGenUidStubWithReturns,
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
@@ -336,20 +334,25 @@ suite('XML', function () {
           );
         });
         test('Variable Default Case', function () {
-          createGenUidStubWithReturns('1');
-          workspace.getVariableMap().createVariable('name1');
+          const variable = workspace.getVariableMap().createVariable('name1');
 
           Blockly.Events.disable();
           const block = new Blockly.Block(
             workspace,
             'field_variable_test_block',
           );
-          block.inputList[0].fieldRow[0].setValue('1');
+          block.inputList[0].fieldRow[0].setValue(variable.getId());
           Blockly.Events.enable();
 
           const resultFieldDom = Blockly.Xml.blockToDom(block).children[0];
-          // Expect type is null and ID is '1' since we don't specify type and ID.
-          assertVariableDomField(resultFieldDom, 'VAR', null, '1', 'name1');
+          // Expect type is null and ID is randomly generated since we don't specify type and ID.
+          assertVariableDomField(
+            resultFieldDom,
+            'VAR',
+            null,
+            variable.getId(),
+            'name1',
+          );
         });
       });
     });
@@ -465,8 +468,7 @@ suite('XML', function () {
       workspaceTeardown.call(this, workspace);
     });
     test('One Variable', function () {
-      createGenUidStubWithReturns('1');
-      workspace.getVariableMap().createVariable('name1');
+      const variable = workspace.getVariableMap().createVariable('name1');
       const resultDom = Blockly.Xml.variablesToDom(
         workspace.getVariableMap().getAllVariables(),
       );
@@ -474,7 +476,7 @@ suite('XML', function () {
       const resultVariableDom = resultDom.children[0];
       assert.equal(resultVariableDom.textContent, 'name1');
       assert.isNull(resultVariableDom.getAttribute('type'));
-      assert.equal(resultVariableDom.getAttribute('id'), '1');
+      assert.equal(resultVariableDom.getAttribute('id'), variable.getId());
     });
     test('Two Variable one block', function () {
       workspace.getVariableMap().createVariable('name1', '', 'id1');
@@ -781,7 +783,6 @@ suite('XML', function () {
       workspaceTeardown.call(this, workspace);
     });
     test('Backwards compatibility', function () {
-      createGenUidStubWithReturns('1');
       const dom = Blockly.utils.xml.textToDom(
         '<xml xmlns="https://developers.google.com/blockly/xml">' +
           '  <block type="field_variable_test_block" id="block_id">' +
@@ -791,7 +792,12 @@ suite('XML', function () {
       );
       Blockly.Xml.domToWorkspace(dom, workspace);
       assert.equal(workspace.getAllBlocks(false).length, 1, 'Block count');
-      assertVariableValues(workspace, 'name1', '', '1');
+      const variableId = workspace
+        .getVariableMap()
+        .getVariable('name1')
+        ?.getId();
+      assert.exists(variableId);
+      assertVariableValues(workspace, 'name1', '', variableId);
     });
     test('Variables at top', function () {
       const dom = Blockly.utils.xml.textToDom(
@@ -890,7 +896,6 @@ suite('XML', function () {
     let workspace: Blockly.WorkspaceSvg;
 
     setup(function (this: Mocha.Context) {
-      addBlockTypeToCleanup(this.sharedCleanup, 'test_block');
       Blockly.Blocks['test_block'] = {
         init: function () {
           this.jsonInit({
@@ -967,10 +972,6 @@ suite('XML', function () {
         block.setCommentText('test text');
         const icon = block.getIcon(Blockly.icons.CommentIcon.TYPE);
         icon?.setBubbleSize(new Blockly.utils.Size(100, 100));
-        icon?.setBubbleVisible(true);
-
-        clock.runAll();
-
         assertRoundTrip(headlessWorkspace, renderedWorkspace);
       });
     });

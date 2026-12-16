@@ -142,7 +142,7 @@ suite('List create block', function () {
     const testCases = [
       {
         title: 'Empty XML',
-        xml: '<block type="lists_create_with"/>',
+        xml: '<block type="lists_create_with" id="1"/>',
         expectedXml:
           '<block xmlns="https://developers.google.com/blockly/xml" ' +
           'type="lists_create_with" id="1">\n' +
@@ -192,7 +192,7 @@ suite('List create block', function () {
           'type="lists_create_with" id="1">\n' +
           '  <mutation items="4"></mutation>\n' +
           '  <value name="ADD3">\n' +
-          '    <block type="logic_boolean" id="1">\n' +
+          '    <block type="logic_boolean" id="2">\n' +
           '      <field name="BOOL">FALSE</field>\n' +
           '    </block>\n' +
           '  </value>\n' +
@@ -219,6 +219,7 @@ suite('List create block', function () {
         title: 'No mutation',
         json: {
           type: 'lists_create_with',
+          id: '1',
         },
         expectedJson: {
           type: 'lists_create_with',
@@ -282,7 +283,7 @@ suite('List create block', function () {
             ADD3: {
               block: {
                 type: 'logic_boolean',
-                id: '1',
+                id: '2',
                 fields: {
                   BOOL: 'FALSE',
                 },

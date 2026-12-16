@@ -6,6 +6,11 @@ the Closure Compiler.
 Repo-wide conventions (commits, license headers, naming) are in the
 [root `AGENTS.md`](../../AGENTS.md) and are not repeated here.
 
+**AI policy:** before helping with anything that will become a pull request, read the
+[AI policy](../docs/docs/guides/contribute/core/ai_policy.mdx) and the AI policy section of the root `AGENTS.md`.
+In short: do not write PR descriptions or GitHub comments, do not work on
+`good first issue`s, and remind the contributor to disclose AI use.
+
 ## Commands
 
 Run from `packages/blockly/`, or from the repo root as `npx nx run blockly:<target>`.

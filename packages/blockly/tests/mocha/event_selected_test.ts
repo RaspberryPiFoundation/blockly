@@ -21,7 +21,7 @@ suite('Selected Event', function () {
   let eventSpy: sinon.SinonSpy;
 
   setup(function (this: Mocha.Context) {
-    ({clock} = sharedTestSetup.call(this, {fireEventsNow: false}));
+    ({clock} = sharedTestSetup.call(this));
     defineRowBlock();
     workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
     eventSpy = createChangeListenerSpy(workspace);

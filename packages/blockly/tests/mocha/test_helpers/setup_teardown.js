@@ -6,6 +6,7 @@
 
 import * as eventUtils from '#core/events/utils.js';
 import {FocusManager} from '#core/focus_manager.js';
+import * as deprecation from '#core/utils/deprecation.js';
 import sinon from 'sinon';
 
 /**
@@ -14,6 +15,9 @@ import sinon from 'sinon';
  * @type {string}
  */
 const TEST_MEDIA_PATH = '../../media/';
+
+let initialBlockTypes = new Set();
+let initialMessages = new Set();
 
 /**
  * Default options for Blockly.inject in tests. Media is loaded from the local
@@ -45,24 +49,6 @@ export function workspaceTeardown(workspace) {
 }
 
 /**
- * Creates stub for Blockly.Events.fire that advances the clock forward after
- * the event fires so it is processed immediately instead of on a timeout.
- * @param {!SinonClock} clock The sinon clock.
- * @return {!SinonStub} The created stub.
- * @private
- */
-function createEventsFireStubFireImmediately_(clock) {
-  const stub = sinon.stub(eventUtils.TEST_ONLY, 'fireInternal');
-  stub.callsFake(function (event) {
-    // Call original method.
-    stub.wrappedMethod.call(this, ...arguments);
-    // Advance clock forward to run any queued events.
-    clock.runAll();
-  });
-  return stub;
-}
-
-/**
  * Adds message to shared cleanup object so that it is cleaned from
  *    Blockly.Messages global in sharedTestTeardown.
  * @param {!Object} sharedCleanupObj The shared cleanup object created in
@@ -70,6 +56,11 @@ function createEventsFireStubFireImmediately_(clock) {
  * @param {string} message The message to add to shared cleanup object.
  */
 export function addMessageToCleanup(sharedCleanupObj, message) {
+  deprecation.warn(
+    'addMessageToCleanup',
+    'v13',
+    'v14. Messages are now automatically cleaned up',
+  );
   sharedCleanupObj.messagesCleanup_.push(message);
 }
 
@@ -81,40 +72,18 @@ export function addMessageToCleanup(sharedCleanupObj, message) {
  * @param {string} blockType The block type to add to shared cleanup object.
  */
 export function addBlockTypeToCleanup(sharedCleanupObj, blockType) {
-  sharedCleanupObj.blockTypesCleanup_.push(blockType);
-}
-
-/**
- * Wraps Blockly.defineBlocksWithJsonArray using stub in order to keep track of
- * block types passed in to method on shared cleanup object so they are cleaned
- * from Blockly.Blocks global in sharedTestTeardown.
- * @param {!Object} sharedCleanupObj The shared cleanup object created in
- *    sharedTestSetup.
- * @private
- */
-function wrapDefineBlocksWithJsonArrayWithCleanup_(sharedCleanupObj) {
-  const stub = sinon.stub(
-    Blockly.common.TEST_ONLY,
-    'defineBlocksWithJsonArrayInternal',
+  deprecation.warn(
+    'addBlockTypeToCleanup',
+    'v13',
+    'v14. Block definitions are now automatically cleaned up',
   );
-  stub.callsFake(function (jsonArray) {
-    if (jsonArray) {
-      jsonArray.forEach((jsonBlock) => {
-        if (jsonBlock) {
-          addBlockTypeToCleanup(sharedCleanupObj, jsonBlock['type']);
-        }
-      });
-    }
-    // Calls original method.
-    stub.wrappedMethod.call(this, ...arguments);
-  });
+  sharedCleanupObj.blockTypesCleanup_.push(blockType);
 }
 
 /**
  * The state sharedTestSetup() installs.
  * @typedef {{
  *   clock: import('sinon').SinonFakeTimers,
- *   eventsFireStub: (import('sinon').SinonStub),
  *   globalDocumentEventListeners: {type: string, listener: () => void}[],
  * }} SharedTestState
  */
@@ -127,27 +96,14 @@ function wrapDefineBlocksWithJsonArrayWithCleanup_(sharedCleanupObj) {
  * The sinon fake timer defined on this.clock_ should not be reset in tests to
  * avoid causing issues with cleanup in sharedTestTeardown.
  *
- * Stubs created in this setup (unless disabled by options passed):
- *  - Blockly.Events.fire - this.eventsFireStub - wraps fire event to trigger
- *      fireNow_ call immediately, rather than on timeout
- *  - Blockly.defineBlocksWithJsonArray - thin wrapper that adds logic to keep
- *      track of block types defined so that they can be undefined in
- *      sharedTestTeardown and calls original method.
- *
  * @this {Mocha.Context}
- * @param {Object<string, boolean>} options Options to enable/disable setup
- *    of certain stubs.
  * @return {SharedTestState} The state this setup created.
  */
-export function sharedTestSetup(options = {}) {
+export function sharedTestSetup() {
   this.sharedSetupCalled_ = true;
   // Sandbox created for greater control when certain stubs are cleared.
   this.sharedSetupSandbox_ = sinon.createSandbox();
   this.clock = this.sharedSetupSandbox_.useFakeTimers();
-  if (options['fireEventsNow'] === undefined || options['fireEventsNow']) {
-    // Stubs event firing unless passed option "fireEventsNow: false"
-    this.eventsFireStub = createEventsFireStubFireImmediately_(this.clock);
-  }
   this.sharedCleanup = {
     blockTypesCleanup_: [],
     messagesCleanup_: [],
@@ -166,10 +122,11 @@ export function sharedTestSetup(options = {}) {
   this.oldGetFocusManager = FocusManager.getFocusManager;
   FocusManager.getFocusManager = () => specificFocusManager;
 
-  wrapDefineBlocksWithJsonArrayWithCleanup_(this.sharedCleanup);
+  initialBlockTypes = new Set(Object.keys(Blockly.Blocks));
+  initialMessages = new Set(Object.keys(Blockly.Msg));
+
   return {
     clock: this.clock,
-    eventsFireStub: this.eventsFireStub,
     globalDocumentEventListeners: this.globalDocumentEventListeners,
   };
 }
@@ -202,7 +159,11 @@ export function sharedTestTeardown(workspace = this.workspace) {
   }
   this.globalDocumentEventListeners = [];
 
+  Blockly.DropDownDiv.hide();
+  Blockly.WidgetDiv.hide();
+
   let leakedEventState = [];
+
   try {
     if (workspace) {
       workspaceTeardown.call(this, workspace);
@@ -226,18 +187,6 @@ export function sharedTestTeardown(workspace = this.workspace) {
       eventUtils.enable();
     }
     eventUtils.setRecordUndo(true);
-    if (eventUtils.TEST_ONLY.FIRE_QUEUE.length) {
-      // If this happens, it may mean that some previous test is missing cleanup
-      // (i.e. a previous test added an event to the queue on a timeout that
-      // did not use a stubbed clock).
-      eventUtils.TEST_ONLY.FIRE_QUEUE.length = 0;
-      console.warn(
-        '"' +
-          testRef.fullTitle() +
-          '" needed cleanup of Blockly.Events.TEST_ONLY.FIRE_QUEUE. This may ' +
-          'indicate leakage from an earlier test',
-      );
-    }
 
     // Clear focus while the fake clock is still installed. While an element
     // has focus, JSDom starts its animation frame interval on any DOM change,
@@ -251,16 +200,15 @@ export function sharedTestTeardown(workspace = this.workspace) {
     this.sharedSetupSandbox_.restore();
     sinon.restore();
 
-    const blockTypes = this.sharedCleanup.blockTypesCleanup_;
-    for (let i = 0; i < blockTypes.length; i++) {
-      delete Blockly.Blocks[blockTypes[i]];
-    }
-    const messages = this.sharedCleanup.messagesCleanup_;
-    for (let i = 0; i < messages.length; i++) {
-      delete Blockly.Msg[messages[i]];
+    const currentBlockTypes = new Set(Object.keys(Blockly.Blocks));
+    for (const blockType of currentBlockTypes.difference(initialBlockTypes)) {
+      delete Blockly.Blocks[blockType];
     }
 
-    Blockly.WidgetDiv.testOnly_setDiv(null);
+    const currentMessages = new Set(Object.keys(Blockly.Msg));
+    for (const message of currentMessages.difference(initialMessages)) {
+      delete Blockly.Msg[message];
+    }
 
     FocusManager.getFocusManager = this.oldGetFocusManager;
   }
@@ -274,25 +222,4 @@ export function sharedTestTeardown(workspace = this.workspace) {
       ),
     );
   }
-}
-
-/**
- * Creates stub for Blockly.utils.idGenerator.genUid that returns the provided id or ids.
- * Recommended to also assert that the stub is called the expected number of
- * times.
- * @param {string|!Array<string>} returnIds The return values to use for the
- *    created stub. If a single value is passed, then the stub always returns
- *    that value.
- * @return {!SinonStub} The created stub.
- */
-export function createGenUidStubWithReturns(returnIds) {
-  const stub = sinon.stub(Blockly.utils.idGenerator.TEST_ONLY, 'genUid');
-  if (Array.isArray(returnIds)) {
-    for (let i = 0; i < returnIds.length; i++) {
-      stub.onCall(i).returns(returnIds[i]);
-    }
-  } else {
-    stub.returns(returnIds);
-  }
-  return stub;
 }

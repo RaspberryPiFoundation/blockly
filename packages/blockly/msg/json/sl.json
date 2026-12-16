@@ -422,5 +422,9 @@
 	"KEYBOARD_NAV_UNCONSTRAINED_MOVE_HINT": "Držite %1 in uporabite puščične tipke za prosto premikanje, nato %2 za potrditev položaja",
 	"KEYBOARD_NAV_CONSTRAINED_MOVE_HINT": "Uporabite puščične tipke za prosto premikanje, nato %1 za potrditev položaja",
 	"KEYBOARD_NAV_COPIED_HINT": "Kopirano. Pritisnite %1 za prilepljenje.",
-	"KEYBOARD_NAV_CUT_HINT": "Izrezano. Pritisnite %1 za prilepljenje."
+	"KEYBOARD_NAV_CUT_HINT": "Izrezano. Pritisnite %1 za prilepljenje.",
+	"FIELD_COLOUR_HSV_HUE_LABEL": "Odtenek",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "Nasičenost",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "Svetlost",
+	"FIELD_COLOUR_HSV_EYEDROPPER_LABEL": "Kapalka"
 }

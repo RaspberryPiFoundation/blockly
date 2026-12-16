@@ -165,7 +165,7 @@ suite('List create block', function () {
   const testCases = [
     {
       title: 'empty XML',
-      xml: '<block type="dynamic_list_create"/>',
+      xml: '<block type="dynamic_list_create" id="1"/>',
       expectedXml:
         '<block xmlns="https://developers.google.com/blockly/xml" ' +
         'type="dynamic_list_create" id="1">\n' +

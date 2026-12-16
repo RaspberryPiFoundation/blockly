@@ -13,9 +13,10 @@ import {
 
 suite('Workspace comment', function () {
   let workspace: Blockly.Workspace;
+  let clock: sinon.SinonFakeTimers;
 
   setup(function (this: Mocha.Context) {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     workspace = new Blockly.Workspace();
   });
 
@@ -169,6 +170,7 @@ suite('Workspace comment', function () {
     setup(function () {
       comment = new Blockly.comments.WorkspaceComment(workspace, 'comment id');
       comment.setText('comment text');
+      clock.runAll();
     });
 
     test('After creation', function () {
@@ -178,6 +180,7 @@ suite('Workspace comment', function () {
 
     test('Set to same value', function () {
       comment.setText('comment text');
+      clock.runAll();
       assert.equal(comment.getText(), 'comment text');
       // Setting the text to the old value does not fire an event.
       assert.equal(workspace.getUndoStack().length, 2, 'Workspace undo stack');
@@ -185,6 +188,7 @@ suite('Workspace comment', function () {
 
     test('Set to different value', function () {
       comment.setText('new comment text');
+      clock.runAll();
       assert.equal(comment.getText(), 'new comment text');
       assert.equal(workspace.getUndoStack().length, 3, 'Workspace undo stack');
     });

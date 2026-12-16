@@ -37,7 +37,7 @@ class TestIcon extends Blockly.icons.Icon {
 
 suite('Icon', function () {
   setup(function () {
-    this.clock = sharedTestSetup.call(this, {fireEventsNow: false}).clock;
+    this.clock = sharedTestSetup.call(this).clock;
     defineEmptyBlock();
   });
 

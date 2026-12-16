@@ -370,7 +370,7 @@ Blockly.serialization.workspaces.load(json, workspace);
 
 ## Upgrading Event handling
 
-For [Block change events](/reference/blockly.events_namespace.blockchange_class), 
+For [Block change events](/reference/namespaces/Events/classes/BlockChange/), 
 if the change represents a mutation, the `oldValue`/`newValue` might be 
 stringified JSON (rather than XML). This occurs if the block being mutated has 
 JSON serialization hooks. This is true of built-in blocks.

@@ -131,6 +131,7 @@ suite('Render Management', function () {
         block2.nextConnection.y - block.previousConnection.y,
         ['test'],
       );
+      clock.runAll();
     });
 
     teardown(function (this: Mocha.Context) {
@@ -143,6 +144,7 @@ suite('Render Management', function () {
       Blockly.Events.setRecordUndo(true);
 
       Blockly.renderManagement.triggerQueuedRenders();
+      clock.runAll();
 
       assert.isFalse(
         workspace.getUndoStack().some((item) => {
@@ -161,6 +163,7 @@ suite('Render Management', function () {
       Blockly.Events.setRecordUndo(false);
 
       Blockly.renderManagement.triggerQueuedRenders();
+      clock.runAll();
       Blockly.Events.setRecordUndo(true);
 
       assert.isTrue(
@@ -182,6 +185,7 @@ suite('Render Management', function () {
       Blockly.Events.setRecordUndo(false);
 
       Blockly.renderManagement.triggerQueuedRenders();
+      clock.runAll();
       Blockly.Events.setRecordUndo(true);
 
       assert.isTrue(

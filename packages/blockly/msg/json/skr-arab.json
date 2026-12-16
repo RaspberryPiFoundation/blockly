@@ -604,5 +604,7 @@
 	"TOOLBOX_SEARCH_PROMPT": "بلاک ڳولݨ کیتے لکھو۔",
 	"TOOLBOX_SEARCH_NO_RESULTS": "ملݨ آلے کوئی بلاک کائنی۔",
 	"TOOLBOX_SEARCH_RESULT_COUNT_ONE": "ہک ملݨ آلا بلاک۔",
-	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 ملݨ آلے بلاک۔"
+	"TOOLBOX_SEARCH_RESULT_COUNT": "%1 ملݨ آلے بلاک۔",
+	"FIELD_COLOUR_HSV_SATURATION_LABEL": "بھرپوری",
+	"FIELD_COLOUR_HSV_BRIGHTNESS_LABEL": "روشنائی"
 }

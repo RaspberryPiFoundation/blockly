@@ -54,6 +54,7 @@ suite('Context Menu Items', function () {
       test('Enabled when something to undo', function () {
         // Create a new block, which should be undoable.
         this.workspace.newBlock('text');
+        this.clock.runAll();
         const precondition = this.undoOption.preconditionFn(this.scope);
         assert.equal(
           precondition,
@@ -64,6 +65,7 @@ suite('Context Menu Items', function () {
 
       test('Undoes adding a new block', function () {
         this.workspace.newBlock('text');
+        this.clock.runAll();
         assert.equal(this.workspace.getTopBlocks(false).length, 1);
         this.undoOption.callback(this.scope);
         assert.equal(
@@ -86,6 +88,7 @@ suite('Context Menu Items', function () {
       test('Disabled when nothing to redo', function () {
         // Create a new block. There should be something to undo, but not redo.
         this.workspace.newBlock('text');
+        this.clock.runAll();
         const precondition = this.redoOption.preconditionFn(this.scope);
         assert.equal(
           precondition,
@@ -97,6 +100,7 @@ suite('Context Menu Items', function () {
       test('Enabled when something to redo', function () {
         // Create a new block, then undo it, which means there is something to redo.
         this.workspace.newBlock('text');
+        this.clock.runAll();
         this.workspace.undo();
         const precondition = this.redoOption.preconditionFn(this.scope);
         assert.equal(
@@ -109,6 +113,7 @@ suite('Context Menu Items', function () {
       test('Redoes adding new block', function () {
         // Add a new block, then undo it, then redo it.
         this.workspace.newBlock('text');
+        this.clock.runAll();
         this.workspace.undo();
         assert.equal(this.workspace.getTopBlocks(false).length, 0);
         this.redoOption.callback(this.scope);
