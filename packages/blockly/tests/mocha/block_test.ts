@@ -2020,6 +2020,18 @@ suite('Blocks', function () {
         );
       });
 
+      test('disposing the block while the bubble is opening does not open it', async function () {
+        block.setWarningText('Warning');
+        const icon = block.getIcon(Blockly.icons.WarningIcon.TYPE);
+        const opening = icon?.setBubbleVisible(true);
+        block.dispose();
+        // Run the frame that setBubbleVisible waits for.
+        clock.runAll();
+        await opening;
+
+        assert.isFalse(icon?.bubbleIsVisible());
+      });
+
       suite('ARIA', function () {
         let icon: Blockly.icons.WarningIcon;
         let bubble: Blockly.bubbles.Bubble;
