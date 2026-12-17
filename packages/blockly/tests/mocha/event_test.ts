@@ -5,8 +5,8 @@
  */
 
 import * as Blockly from '#core/blockly.js';
-import * as eventUtils from '#core/events/utils.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   assertEventEquals,
   assertNthCallEventArgEquals,
@@ -21,9 +21,12 @@ import {
 import {assertVariableValues} from './test_helpers/variables.ts';
 
 suite('Events', function () {
-  setup(function () {
-    sharedTestSetup.call(this);
-    this.workspace = new Blockly.Workspace();
+  let workspace: Blockly.Workspace;
+  let clock: sinon.SinonFakeTimers;
+
+  setup(function (this: Mocha.Context) {
+    ({clock} = sharedTestSetup.call(this));
+    workspace = new Blockly.Workspace();
     Blockly.defineBlocksWithJsonArray([
       {
         'type': 'field_variable_test_block',
@@ -63,42 +66,45 @@ suite('Events', function () {
     ]);
   });
 
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
 
-  function createSimpleTestBlock(workspace, blockId = undefined) {
+  function createSimpleTestBlock(
+    workspace: Blockly.WorkspaceSvg,
+    blockId?: string,
+  ): Blockly.BlockSvg;
+  function createSimpleTestBlock(
+    workspace: Blockly.Workspace,
+    blockId?: string,
+  ): Blockly.Block;
+  function createSimpleTestBlock(
+    workspace: Blockly.Workspace,
+    blockId?: string,
+  ) {
     // Disable events while constructing the block: this is a test of the
     // Blockly.Event constructors, not the block constructors.
     // Set the group id to avoid an extra call to genUid.
-    eventUtils.disable();
+    Blockly.Events.disable();
     let block;
     try {
-      eventUtils.setGroup('unused');
-      block = new Blockly.Block(workspace, 'simple_test_block', blockId);
+      Blockly.Events.setGroup('unused');
+      block = workspace.newBlock('simple_test_block', blockId);
     } finally {
-      eventUtils.setGroup(false);
+      Blockly.Events.setGroup(false);
     }
-    eventUtils.enable();
+    Blockly.Events.enable();
     return block;
   }
 
   suite('Constructors', function () {
-    test('Abstract', function () {
-      const event = new Blockly.Events.Abstract();
-      assertEventEquals(event, '', undefined, undefined, {
-        'recordUndo': true,
-        'group': '',
-      });
-    });
-
     test('UI event without block', function () {
-      const event = new Blockly.Events.UiBase(this.workspace.id);
+      const event = new Blockly.Events.UiBase(workspace.id);
       assertEventEquals(
         event,
         '',
-        this.workspace.id,
-        undefined,
+        workspace.id,
+        null,
         {
           'recordUndo': false,
           'group': '',
@@ -110,13 +116,13 @@ suite('Events', function () {
     test('Click without block', function () {
       const event = new Blockly.Events.Click(
         null,
-        this.workspace.id,
-        'workspace',
+        workspace.id,
+        Blockly.Events.ClickTarget.WORKSPACE,
       );
       assertEventEquals(
         event,
         Blockly.Events.CLICK,
-        this.workspace.id,
+        workspace.id,
         null,
         {
           'targetType': 'workspace',
@@ -128,26 +134,28 @@ suite('Events', function () {
     });
 
     suite('With simple blocks', function () {
+      let block: Blockly.Block;
+      let TEST_BLOCK_ID: string;
       setup(function () {
-        this.block = createSimpleTestBlock(this.workspace);
-        this.TEST_BLOCK_ID = this.block.id;
+        block = createSimpleTestBlock(workspace);
+        TEST_BLOCK_ID = block.id;
       });
 
       test('Block base', function () {
-        const event = new Blockly.Events.BlockBase(this.block);
-        assertEventEquals(event, '', this.workspace.id, this.TEST_BLOCK_ID, {
+        const event = new Blockly.Events.BlockBase(block);
+        assertEventEquals(event, '', workspace.id, TEST_BLOCK_ID, {
           'recordUndo': true,
           'group': '',
         });
       });
 
       test('Block create', function () {
-        const event = new Blockly.Events.BlockCreate(this.block);
+        const event = new Blockly.Events.BlockCreate(block);
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_CREATE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'recordUndo': true,
             'group': '',
@@ -156,12 +164,12 @@ suite('Events', function () {
       });
 
       test('Block delete', function () {
-        const event = new Blockly.Events.BlockDelete(this.block);
+        const event = new Blockly.Events.BlockDelete(block);
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_DELETE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'recordUndo': true,
             'group': '',
@@ -171,14 +179,18 @@ suite('Events', function () {
 
       test('Click with block', function () {
         const TEST_GROUP_ID = 'testGroup';
-        eventUtils.setGroup(TEST_GROUP_ID);
-        const event = new Blockly.Events.Click(this.block, null, 'block');
-        eventUtils.setGroup(false);
+        Blockly.Events.setGroup(TEST_GROUP_ID);
+        const event = new Blockly.Events.Click(
+          block,
+          null,
+          Blockly.Events.ClickTarget.BLOCK,
+        );
+        Blockly.Events.setGroup(false);
         assertEventEquals(
           event,
           Blockly.Events.CLICK,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'targetType': 'block',
             'recordUndo': false,
@@ -191,14 +203,14 @@ suite('Events', function () {
       suite('Block Move', function () {
         test('by coordinate', function () {
           const coordinate = new Blockly.utils.Coordinate(3, 4);
-          this.block.xy = coordinate;
+          block.moveBy(3, 4);
 
-          const event = new Blockly.Events.BlockMove(this.block);
+          const event = new Blockly.Events.BlockMove(block);
           assertEventEquals(
             event,
             Blockly.Events.BLOCK_MOVE,
-            this.workspace.id,
-            this.TEST_BLOCK_ID,
+            workspace.id,
+            TEST_BLOCK_ID,
             {
               'oldParentId': undefined,
               'oldInputName': undefined,
@@ -210,43 +222,44 @@ suite('Events', function () {
         });
 
         test('by parent', function () {
-          try {
-            this.parentBlock = createSimpleTestBlock(this.workspace);
-            const parentId = this.parentBlock.id;
-            this.block.parentBlock_ = this.parentBlock;
-            this.block.xy = new Blockly.utils.Coordinate(3, 4);
-            const event = new Blockly.Events.BlockMove(this.block);
-            assertEventEquals(
-              event,
-              Blockly.Events.BLOCK_MOVE,
-              this.workspace.id,
-              this.TEST_BLOCK_ID,
-              {
-                'oldParentId': parentId,
-                'oldInputName': undefined,
-                'oldCoordinate': undefined,
-                'recordUndo': true,
-                'group': '',
-              },
-            );
-          } finally {
-            // This needs to be cleared, otherwise workspace.dispose will fail.
-            this.block.parentBlock_ = null;
-          }
+          const parentBlock = workspace.newBlock('logic_negate');
+          const childBlock = workspace.newBlock('logic_negate');
+          const parentId = parentBlock.id;
+          assert.exists(childBlock.outputConnection);
+          parentBlock
+            .getInput('BOOL')
+            ?.connection?.connect(childBlock.outputConnection);
+          parentBlock.moveBy(3, 4);
+          const event = new Blockly.Events.BlockMove(childBlock);
+          assertEventEquals(
+            event,
+            Blockly.Events.BLOCK_MOVE,
+            workspace.id,
+            childBlock.id,
+            {
+              'oldParentId': parentId,
+              'oldInputName': 'BOOL',
+              'oldCoordinate': undefined,
+              'recordUndo': true,
+              'group': '',
+            },
+          );
         });
       });
     });
 
     suite('With shadow blocks', function () {
+      let block: Blockly.Block;
+      let TEST_BLOCK_ID: string;
       setup(function () {
-        this.block = createSimpleTestBlock(this.workspace);
-        this.block.setShadow(true);
-        this.TEST_BLOCK_ID = this.block.id;
+        block = createSimpleTestBlock(workspace);
+        block.setShadow(true);
+        TEST_BLOCK_ID = block.id;
       });
 
       test('Block base', function () {
-        const event = new Blockly.Events.BlockBase(this.block);
-        assertEventEquals(event, '', this.workspace.id, this.TEST_BLOCK_ID, {
+        const event = new Blockly.Events.BlockBase(block);
+        assertEventEquals(event, '', workspace.id, TEST_BLOCK_ID, {
           'varId': undefined,
           'recordUndo': true,
           'group': '',
@@ -255,7 +268,7 @@ suite('Events', function () {
 
       test('Block change', function () {
         const event = new Blockly.Events.BlockChange(
-          this.block,
+          block,
           'field',
           'FIELD_NAME',
           'old',
@@ -264,8 +277,8 @@ suite('Events', function () {
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_CHANGE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'varId': undefined,
             'element': 'field',
@@ -279,12 +292,12 @@ suite('Events', function () {
       });
 
       test('Block create', function () {
-        const event = new Blockly.Events.BlockCreate(this.block);
+        const event = new Blockly.Events.BlockCreate(block);
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_CREATE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'recordUndo': false,
             'group': '',
@@ -293,12 +306,12 @@ suite('Events', function () {
       });
 
       test('Block delete', function () {
-        const event = new Blockly.Events.BlockDelete(this.block);
+        const event = new Blockly.Events.BlockDelete(block);
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_DELETE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'recordUndo': false,
             'group': '',
@@ -307,46 +320,46 @@ suite('Events', function () {
       });
 
       test('Block move', function () {
-        try {
-          this.parentBlock = createSimpleTestBlock(this.workspace);
-          const parentId = this.parentBlock.id;
-          this.block.parentBlock_ = this.parentBlock;
-          this.block.xy = new Blockly.utils.Coordinate(3, 4);
-          const event = new Blockly.Events.BlockMove(this.block);
-          assertEventEquals(
-            event,
-            Blockly.Events.BLOCK_MOVE,
-            this.workspace.id,
-            this.TEST_BLOCK_ID,
-            {
-              'oldParentId': parentId,
-              'oldInputName': undefined,
-              'oldCoordinate': undefined,
-              'recordUndo': false,
-              'group': '',
-            },
-          );
-        } finally {
-          // This needs to be cleared, otherwise workspace.dispose will fail.
-          this.block.parentBlock_ = null;
-        }
+        const parentBlock = workspace.newBlock('logic_negate');
+        const parentId = parentBlock.id;
+        parentBlock
+          .getInput('BOOL')
+          ?.connection?.setShadowState({type: 'logic_negate'});
+        const childBlock = parentBlock
+          .getInput('BOOL')
+          ?.connection?.targetConnection?.getSourceBlock();
+        assert.exists(childBlock);
+        parentBlock.moveBy(3, 4);
+        const event = new Blockly.Events.BlockMove(childBlock);
+        assertEventEquals(
+          event,
+          Blockly.Events.BLOCK_MOVE,
+          workspace.id,
+          childBlock.id,
+          {
+            'oldParentId': parentId,
+            'oldInputName': 'BOOL',
+            'oldCoordinate': undefined,
+            'recordUndo': false,
+            'group': '',
+          },
+        );
       });
     });
 
     suite('With variable getter blocks', function () {
+      let block: Blockly.Block;
+      let TEST_BLOCK_ID: string;
       setup(function () {
         // Disabling events when creating a block with variable can cause issues
         // at workspace dispose.
-        this.block = new Blockly.Block(
-          this.workspace,
-          'field_variable_test_block',
-        );
-        this.TEST_BLOCK_ID = this.block.id;
+        block = new Blockly.Block(workspace, 'field_variable_test_block');
+        TEST_BLOCK_ID = block.id;
       });
 
       test('Block change', function () {
         const event = new Blockly.Events.BlockChange(
-          this.block,
+          block,
           'field',
           'VAR',
           'id1',
@@ -355,8 +368,8 @@ suite('Events', function () {
         assertEventEquals(
           event,
           Blockly.Events.BLOCK_CHANGE,
-          this.workspace.id,
-          this.TEST_BLOCK_ID,
+          workspace.id,
+          TEST_BLOCK_ID,
           {
             'element': 'field',
             'name': 'VAR',
@@ -371,8 +384,19 @@ suite('Events', function () {
   });
 
   suite('Serialization', function () {
-    const safeStringify = (json) => {
-      const cache = [];
+    let renderedWorkspace: Blockly.WorkspaceSvg;
+    setup(function () {
+      renderedWorkspace = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
+      });
+    });
+
+    teardown(function (this: Mocha.Context) {
+      workspaceTeardown.call(this, renderedWorkspace);
+    });
+
+    const safeStringify = (json: object) => {
+      const cache: object[] = [];
       return JSON.stringify(json, (key, value) => {
         if (typeof value == 'object' && value != null) {
           if (cache.includes(value)) {
@@ -385,11 +409,48 @@ suite('Events', function () {
         return value;
       });
     };
-    const variableEventTestCases = [
-      {
+
+    type EventClass = new (...args: any[]) => Blockly.Events.Abstract;
+
+    /**
+     * Objects the test cases build their events from. Each suite's setup only
+     * populates the ones its own test cases read.
+     */
+    interface JsonTestFixture {
+      workspace: Blockly.WorkspaceSvg;
+      block: Blockly.BlockSvg;
+      shadowBlock: Blockly.BlockSvg;
+      variable: Blockly.IVariableModel<Blockly.IVariableState>;
+      comment: Blockly.comments.RenderedWorkspaceComment;
+    }
+
+    interface JsonTestCase<C extends EventClass = EventClass> {
+      title: string;
+      class: C;
+      getArgs: (fixture: JsonTestFixture) => [...ConstructorParameters<C>];
+      getExpectedJson: (fixture: JsonTestFixture) => object;
+    }
+
+    interface JsonTestSuite {
+      title: string;
+      testCases: JsonTestCase[];
+      setup: (fixture: JsonTestFixture) => void;
+    }
+
+    /**
+     * Identity function that infers C for each test case individually, so
+     * getArgs is checked against that event class's constructor rather than
+     * against any[].
+     */
+    function jsonTestCase<C extends EventClass>(testCase: JsonTestCase<C>) {
+      return testCase;
+    }
+
+    const variableEventTestCases: JsonTestCase[] = [
+      jsonTestCase({
         title: 'Var create',
         class: Blockly.Events.VarCreate,
-        getArgs: (thisObj) => [thisObj.variable],
+        getArgs: (fixture) => [fixture.variable],
         getExpectedJson: () => ({
           type: 'var_create',
           group: '',
@@ -397,11 +458,11 @@ suite('Events', function () {
           varType: 'type1',
           varName: 'name1',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Var delete',
         class: Blockly.Events.VarDelete,
-        getArgs: (thisObj) => [thisObj.variable],
+        getArgs: (fixture) => [fixture.variable],
         getExpectedJson: () => ({
           type: 'var_delete',
           group: '',
@@ -409,11 +470,11 @@ suite('Events', function () {
           varType: 'type1',
           varName: 'name1',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Var rename',
         class: Blockly.Events.VarRename,
-        getArgs: (thisObj) => [thisObj.variable, 'name2'],
+        getArgs: (fixture) => [fixture.variable, 'name2'],
         getExpectedJson: () => ({
           type: 'var_rename',
           group: '',
@@ -421,154 +482,166 @@ suite('Events', function () {
           oldName: 'name1',
           newName: 'name2',
         }),
-      },
+      }),
     ];
-    const uiEventTestCases = [
-      {
+    const uiEventTestCases: JsonTestCase[] = [
+      jsonTestCase({
         title: 'Bubble open',
         class: Blockly.Events.BubbleOpen,
-        getArgs: (thisObj) => [thisObj.block, true, 'mutator'],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [
+          fixture.block,
+          true,
+          Blockly.Events.BubbleType.MUTATOR,
+        ],
+        getExpectedJson: (fixture) => ({
           type: 'bubble_open',
           group: '',
           isOpen: true,
           bubbleType: 'mutator',
-          blockId: thisObj.block.id,
+          blockId: fixture.block.id,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block click',
         class: Blockly.Events.Click,
-        getArgs: (thisObj) => [thisObj.block, null, 'block'],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [
+          fixture.block,
+          null,
+          Blockly.Events.ClickTarget.BLOCK,
+        ],
+        getExpectedJson: (fixture) => ({
           type: 'click',
           group: '',
           targetType: 'block',
-          blockId: thisObj.block.id,
+          blockId: fixture.block.id,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Workspace click',
         class: Blockly.Events.Click,
-        getArgs: (thisObj) => [null, thisObj.workspace.id, 'workspace'],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [
+          null,
+          fixture.workspace.id,
+          Blockly.Events.ClickTarget.WORKSPACE,
+        ],
+        getExpectedJson: () => ({
           type: 'click',
           group: '',
           targetType: 'workspace',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Drag start',
         class: Blockly.Events.BlockDrag,
-        getArgs: (thisObj) => [thisObj.block, true, [thisObj.block]],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block, true, [fixture.block]],
+        getExpectedJson: (fixture) => ({
           type: 'drag',
           group: '',
           isStart: true,
-          blockId: thisObj.block.id,
-          blocks: [thisObj.block],
+          blockId: fixture.block.id,
+          blocks: [fixture.block],
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Drag end',
         class: Blockly.Events.BlockDrag,
-        getArgs: (thisObj) => [thisObj.block, false, [thisObj.block]],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block, false, [fixture.block]],
+        getExpectedJson: (fixture) => ({
           type: 'drag',
           group: '',
           isStart: false,
-          blockId: thisObj.block.id,
-          blocks: [thisObj.block],
+          blockId: fixture.block.id,
+          blocks: [fixture.block],
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Field Edit Intermediate Change',
         class: Blockly.Events.BlockFieldIntermediateChange,
-        getArgs: (thisObj) => [thisObj.block, 'test', 'old value', 'new value'],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block, 'test', 'old value', 'new value'],
+        getExpectedJson: (fixture) => ({
           type: 'block_field_intermediate_change',
           group: '',
-          blockId: thisObj.block.id,
+          blockId: fixture.block.id,
           name: 'test',
           oldValue: 'old value',
           newValue: 'new value',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Selected',
         class: Blockly.Events.Selected,
-        getArgs: (thisObj) => [null, thisObj.block.id, thisObj.workspace.id],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [null, fixture.block.id, fixture.workspace.id],
+        getExpectedJson: (fixture) => ({
           type: 'selected',
           group: '',
-          newElementId: thisObj.block.id,
+          newElementId: fixture.block.id,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Selected (deselect)',
         class: Blockly.Events.Selected,
-        getArgs: (thisObj) => [thisObj.block.id, null, thisObj.workspace.id],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block.id, null, fixture.workspace.id],
+        getExpectedJson: (fixture) => ({
           type: 'selected',
           group: '',
-          oldElementId: thisObj.block.id,
+          oldElementId: fixture.block.id,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Theme Change',
         class: Blockly.Events.ThemeChange,
-        getArgs: (thisObj) => ['classic', thisObj.workspace.id],
+        getArgs: (fixture) => ['classic', fixture.workspace.id],
         getExpectedJson: () => ({
           type: 'theme_change',
           group: '',
           themeName: 'classic',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Toolbox item select',
         class: Blockly.Events.ToolboxItemSelect,
-        getArgs: (thisObj) => ['Math', 'Loops', thisObj.workspace.id],
+        getArgs: (fixture) => ['Math', 'Loops', fixture.workspace.id],
         getExpectedJson: () => ({
           type: 'toolbox_item_select',
           group: '',
           oldItem: 'Math',
           newItem: 'Loops',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Toolbox item select (no previous)',
         class: Blockly.Events.ToolboxItemSelect,
-        getArgs: (thisObj) => [null, 'Loops', thisObj.workspace.id],
+        getArgs: (fixture) => [null, 'Loops', fixture.workspace.id],
         getExpectedJson: () => ({
           type: 'toolbox_item_select',
           group: '',
           newItem: 'Loops',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Toolbox item select (deselect)',
         class: Blockly.Events.ToolboxItemSelect,
-        getArgs: (thisObj) => ['Math', null, thisObj.workspace.id],
+        getArgs: (fixture) => ['Math', null, fixture.workspace.id],
         getExpectedJson: () => ({
           type: 'toolbox_item_select',
           group: '',
           oldItem: 'Math',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Trashcan open',
         class: Blockly.Events.TrashcanOpen,
-        getArgs: (thisObj) => [true, thisObj.workspace.id],
+        getArgs: (fixture) => [true, fixture.workspace.id],
         getExpectedJson: () => ({
           type: 'trashcan_open',
           group: '',
           isOpen: true,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Viewport change',
         class: Blockly.Events.ViewportChange,
-        getArgs: (thisObj) => [2.666, 1.333, 1.2, thisObj.workspace.id, 1],
+        getArgs: (fixture) => [2.666, 1.333, 1.2, fixture.workspace.id, 1],
         getExpectedJson: () => ({
           type: 'viewport_change',
           group: '',
@@ -577,11 +650,11 @@ suite('Events', function () {
           scale: 1.2,
           oldScale: 1,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Viewport change (0,0)',
         class: Blockly.Events.ViewportChange,
-        getArgs: (thisObj) => [0, 0, 1.2, thisObj.workspace.id, 1],
+        getArgs: (fixture) => [0, 0, 1.2, fixture.workspace.id, 1],
         getExpectedJson: () => ({
           type: 'viewport_change',
           group: '',
@@ -590,31 +663,31 @@ suite('Events', function () {
           scale: 1.2,
           oldScale: 1,
         }),
-      },
+      }),
     ];
-    const blockEventTestCases = [
-      {
+    const blockEventTestCases: JsonTestCase[] = [
+      jsonTestCase({
         title: 'Block change',
         class: Blockly.Events.BlockChange,
-        getArgs: (thisObj) => [thisObj.block, 'collapsed', null, false, true],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block, 'collapsed', null, false, true],
+        getExpectedJson: (fixture) => ({
           type: 'change',
           group: '',
-          blockId: thisObj.block.id,
+          blockId: fixture.block.id,
           element: 'collapsed',
           oldValue: false,
           newValue: true,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block create',
         class: Blockly.Events.BlockCreate,
-        getArgs: (thisObj) => [thisObj.block],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block],
+        getExpectedJson: (fixture) => ({
           type: 'create',
           group: '',
-          blockId: thisObj.block.id,
-          ids: [thisObj.block.id],
+          blockId: fixture.block.id,
+          ids: [fixture.block.id],
           json: {
             'type': 'simple_test_block',
             'id': 'testBlockId1',
@@ -622,16 +695,16 @@ suite('Events', function () {
             'y': 0,
           },
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block create (shadow)',
         class: Blockly.Events.BlockCreate,
-        getArgs: (thisObj) => [thisObj.shadowBlock],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.shadowBlock],
+        getExpectedJson: (fixture) => ({
           type: 'create',
           group: '',
-          blockId: thisObj.shadowBlock.id,
-          ids: [thisObj.shadowBlock.id],
+          blockId: fixture.shadowBlock.id,
+          ids: [fixture.shadowBlock.id],
           json: {
             'type': 'simple_test_block',
             'id': 'testBlockId2',
@@ -640,16 +713,16 @@ suite('Events', function () {
           },
           recordUndo: false,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block delete',
         class: Blockly.Events.BlockDelete,
-        getArgs: (thisObj) => [thisObj.block],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block],
+        getExpectedJson: (fixture) => ({
           type: 'delete',
           group: '',
-          blockId: thisObj.block.id,
-          ids: [thisObj.block.id],
+          blockId: fixture.block.id,
+          ids: [fixture.block.id],
           wasShadow: false,
           oldJson: {
             'type': 'simple_test_block',
@@ -658,16 +731,16 @@ suite('Events', function () {
             'y': 0,
           },
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block delete (shadow)',
         class: Blockly.Events.BlockDelete,
-        getArgs: (thisObj) => [thisObj.shadowBlock],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.shadowBlock],
+        getExpectedJson: (fixture) => ({
           type: 'delete',
           group: '',
-          blockId: thisObj.shadowBlock.id,
-          ids: [thisObj.shadowBlock.id],
+          blockId: fixture.shadowBlock.id,
+          ids: [fixture.shadowBlock.id],
           wasShadow: true,
           oldJson: {
             'type': 'simple_test_block',
@@ -677,53 +750,52 @@ suite('Events', function () {
           },
           recordUndo: false,
         }),
-      },
-      // TODO(#4577) Test serialization of move event coordinate properties.
-      {
+      }),
+      jsonTestCase({
         title: 'Block move',
         class: Blockly.Events.BlockMove,
-        getArgs: (thisObj) => [thisObj.block],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.block],
+        getExpectedJson: (fixture) => ({
           type: 'move',
           group: '',
-          blockId: thisObj.block.id,
+          blockId: fixture.block.id,
           oldCoordinate: '0, 0',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Block move (shadow)',
         class: Blockly.Events.BlockMove,
-        getArgs: (thisObj) => [thisObj.shadowBlock],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.shadowBlock],
+        getExpectedJson: (fixture) => ({
           type: 'move',
           group: '',
-          blockId: thisObj.shadowBlock.id,
+          blockId: fixture.shadowBlock.id,
           oldCoordinate: '0, 0',
           recordUndo: false,
         }),
-      },
+      }),
     ];
-    const workspaceCommentEventTestCases = [
-      {
+    const workspaceCommentEventTestCases: JsonTestCase[] = [
+      jsonTestCase({
         title: 'Comment change',
         class: Blockly.Events.CommentChange,
-        getArgs: (thisObj) => [thisObj.comment, 'bar', 'foo'],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.comment, 'bar', 'foo'],
+        getExpectedJson: (fixture) => ({
           type: 'comment_change',
           group: '',
-          commentId: thisObj.comment.id,
+          commentId: fixture.comment.id,
           oldContents: 'bar',
           newContents: 'foo',
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Comment create',
         class: Blockly.Events.CommentCreate,
-        getArgs: (thisObj) => [thisObj.comment],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.comment],
+        getExpectedJson: (fixture) => ({
           type: 'comment_create',
           group: '',
-          commentId: thisObj.comment.id,
+          commentId: fixture.comment.id,
           json: {
             height: 100,
             width: 120,
@@ -733,15 +805,15 @@ suite('Events', function () {
             text: 'test text',
           },
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Comment delete',
         class: Blockly.Events.CommentDelete,
-        getArgs: (thisObj) => [thisObj.comment],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.comment],
+        getExpectedJson: (fixture) => ({
           type: 'comment_delete',
           group: '',
-          commentId: thisObj.comment.id,
+          commentId: fixture.comment.id,
           json: {
             height: 100,
             width: 120,
@@ -751,38 +823,36 @@ suite('Events', function () {
             text: 'test text',
           },
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Comment drag start',
         class: Blockly.Events.CommentDrag,
-        getArgs: (thisObj) => [thisObj.comment, true],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.comment, true],
+        getExpectedJson: (fixture) => ({
           type: 'comment_drag',
           group: '',
           isStart: true,
-          commentId: thisObj.comment.id,
+          commentId: fixture.comment.id,
         }),
-      },
-      {
+      }),
+      jsonTestCase({
         title: 'Comment drag end',
         class: Blockly.Events.CommentDrag,
-        getArgs: (thisObj) => [thisObj.comment, false],
-        getExpectedJson: (thisObj) => ({
+        getArgs: (fixture) => [fixture.comment, false],
+        getExpectedJson: (fixture) => ({
           type: 'comment_drag',
           group: '',
           isStart: false,
-          commentId: thisObj.comment.id,
+          commentId: fixture.comment.id,
         }),
-      },
-      // TODO(#4577) Test serialization of move event coordinate properties.
-      // TODO(#4577) Test serialization of comment resize event properties.
+      }),
     ];
-    const testSuites = [
+    const testSuites: JsonTestSuite[] = [
       {
         title: 'Variable events',
         testCases: variableEventTestCases,
-        setup: (thisObj) => {
-          thisObj.variable = thisObj.workspace
+        setup: (fixture) => {
+          fixture.variable = fixture.workspace
             .getVariableMap()
             .createVariable('name1', 'type1', 'id1');
         },
@@ -790,48 +860,52 @@ suite('Events', function () {
       {
         title: 'UI events',
         testCases: uiEventTestCases,
-        setup: (thisObj) => {
-          thisObj.block = createSimpleTestBlock(thisObj.workspace);
+        setup: (fixture) => {
+          fixture.block = createSimpleTestBlock(fixture.workspace);
         },
       },
       {
         title: 'Block events',
         testCases: blockEventTestCases,
-        setup: (thisObj) => {
-          thisObj.block = createSimpleTestBlock(
-            thisObj.workspace,
+        setup: (fixture) => {
+          fixture.block = createSimpleTestBlock(
+            fixture.workspace,
             'testBlockId1',
           );
-          thisObj.shadowBlock = createSimpleTestBlock(
-            thisObj.workspace,
+          fixture.shadowBlock = createSimpleTestBlock(
+            fixture.workspace,
             'testBlockId2',
           );
-          thisObj.shadowBlock.setShadow(true);
+          fixture.shadowBlock.setShadow(true);
         },
       },
       {
         title: 'WorkspaceComment events',
         testCases: workspaceCommentEventTestCases,
-        setup: (thisObj) => {
-          thisObj.comment = new Blockly.comments.WorkspaceComment(
-            thisObj.workspace,
+        setup: (fixture) => {
+          fixture.comment = new Blockly.comments.RenderedWorkspaceComment(
+            fixture.workspace,
             'comment id',
           );
-          thisObj.comment.setText('test text');
+          fixture.comment.setText('test text');
         },
       },
     ];
     testSuites.forEach((testSuite) => {
       suite(testSuite.title, function () {
+        let fixture: JsonTestFixture;
         setup(function () {
-          testSuite.setup(this);
+          // Only workspace is common to every suite; testSuite.setup fills in
+          // the rest of what its own test cases need.
+          fixture = {workspace: renderedWorkspace} as JsonTestFixture;
+          testSuite.setup(fixture);
         });
         suite('fromJson', function () {
           testSuite.testCases.forEach((testCase) => {
             test(testCase.title, function () {
-              const event = new testCase.class(...testCase.getArgs(this));
+              const event = new testCase.class(...testCase.getArgs(fixture));
               const json = event.toJson();
-              const event2 = Blockly.Events.fromJson(json, this.workspace);
+              const event2 = Blockly.Events.fromJson(json, workspace);
 
               assert.equal(safeStringify(event2.toJson()), safeStringify(json));
             });
@@ -839,15 +913,13 @@ suite('Events', function () {
         });
         suite('toJson', function () {
           testSuite.testCases.forEach((testCase) => {
-            if (testCase.getExpectedJson) {
-              test(testCase.title, function () {
-                const event = new testCase.class(...testCase.getArgs(this));
-                const json = event.toJson();
-                const expectedJson = testCase.getExpectedJson(this);
+            test(testCase.title, function () {
+              const event = new testCase.class(...testCase.getArgs(fixture));
+              const json = event.toJson();
+              const expectedJson = testCase.getExpectedJson(fixture);
 
-                assert.equal(safeStringify(json), safeStringify(expectedJson));
-              });
-            }
+              assert.equal(safeStringify(json), safeStringify(expectedJson));
+            });
           });
         });
       });
@@ -855,31 +927,43 @@ suite('Events', function () {
   });
 
   suite('Variable events', function () {
+    let variableMap: Blockly.IVariableMap<
+      Blockly.IVariableModel<Blockly.IVariableState>
+    >;
+    let variable: Blockly.IVariableModel<Blockly.IVariableState>;
     setup(function () {
-      this.variableMap = this.workspace.getVariableMap();
-      this.variable = this.variableMap.createVariable('name1', 'type1', 'id1');
+      variableMap = workspace.getVariableMap();
+      variable = variableMap.createVariable('name1', 'type1', 'id1');
     });
 
     /**
      * Check if a variable with the given values exists.
-     * @param {Blockly.VariableMap} variableMap The variableMap
+     *
+     * @param variableMap The variableMap
      *     the checked variable belongs to.
-     * @param {!string} name The expected name of the variable.
-     * @param {!string} type The expected type of the variable.
-     * @param {!string} id The expected id of the variable.
+     * @param name The expected name of the variable.
+     * @param type The expected type of the variable.
+     * @param id The expected id of the variable.
      */
-    function checkVariableValues(variableMap, name, type, id) {
+    function checkVariableValues(
+      variableMap: Blockly.IVariableMap<
+        Blockly.IVariableModel<Blockly.IVariableState>
+      >,
+      name: string,
+      type: string,
+      id: string,
+    ) {
       const variable = variableMap.getVariableById(id);
-      assert.isDefined(variable);
-      assert.equal(name, variable.name);
-      assert.equal(type, variable.type);
+      assert.exists(variable);
+      assert.equal(name, variable.getName());
+      assert.equal(type, variable.getType());
       assert.equal(id, variable.getId());
     }
 
     suite('Constructors', function () {
       test('Var base', function () {
-        const event = new Blockly.Events.VarBase(this.variable);
-        assertEventEquals(event, '', this.workspace.id, undefined, {
+        const event = new Blockly.Events.VarBase(variable);
+        assertEventEquals(event, '', workspace.id, null, {
           'varId': 'id1',
           'recordUndo': true,
           'group': '',
@@ -887,12 +971,12 @@ suite('Events', function () {
       });
 
       test('Var create', function () {
-        const event = new Blockly.Events.VarCreate(this.variable);
+        const event = new Blockly.Events.VarCreate(variable);
         assertEventEquals(
           event,
           Blockly.Events.VAR_CREATE,
-          this.workspace.id,
-          undefined,
+          workspace.id,
+          null,
           {
             'varId': 'id1',
             'varType': 'type1',
@@ -904,12 +988,12 @@ suite('Events', function () {
       });
 
       test('Var delete', function () {
-        const event = new Blockly.Events.VarDelete(this.variable);
+        const event = new Blockly.Events.VarDelete(variable);
         assertEventEquals(
           event,
           Blockly.Events.VAR_DELETE,
-          this.workspace.id,
-          undefined,
+          workspace.id,
+          null,
           {
             'varId': 'id1',
             'varType': 'type1',
@@ -921,12 +1005,12 @@ suite('Events', function () {
       });
 
       test('Var rename', function () {
-        const event = new Blockly.Events.VarRename(this.variable, 'name2');
+        const event = new Blockly.Events.VarRename(variable, 'name2');
         assertEventEquals(
           event,
           Blockly.Events.VAR_RENAME,
-          this.workspace.id,
-          undefined,
+          workspace.id,
+          null,
           {
             'varId': 'id1',
             'oldName': 'name1',
@@ -946,31 +1030,31 @@ suite('Events', function () {
           varType: 'type2',
           varName: 'name2',
         };
-        const event = eventUtils.fromJson(json, this.workspace);
-        const x = this.variableMap.getVariableById('id2');
+        const event = Blockly.Events.fromJson(json, workspace);
+        const x = variableMap.getVariableById('id2');
         assert.isNull(x);
         event.run(true);
-        assertVariableValues(this.workspace, 'name2', 'type2', 'id2');
+        assertVariableValues(workspace, 'name2', 'type2', 'id2');
       });
 
       test('Var delete', function () {
-        const event = new Blockly.Events.VarDelete(this.variable);
-        assert.isNotNull(this.variableMap.getVariableById('id1'));
+        const event = new Blockly.Events.VarDelete(variable);
+        assert.isNotNull(variableMap.getVariableById('id1'));
         event.run(true);
-        assert.isNull(this.variableMap.getVariableById('id1'));
+        assert.isNull(variableMap.getVariableById('id1'));
       });
 
       test('Var rename', function () {
-        const event = new Blockly.Events.VarRename(this.variable, 'name2');
+        const event = new Blockly.Events.VarRename(variable, 'name2');
         event.run(true);
-        assert.isNull(this.variableMap.getVariable('name1'));
-        checkVariableValues(this.variableMap, 'name2', 'type1', 'id1');
+        assert.isNull(variableMap.getVariable('name1'));
+        checkVariableValues(variableMap, 'name2', 'type1', 'id1');
       });
     });
     suite('Run Backward', function () {
       test('Var create', function () {
-        const event = new Blockly.Events.VarCreate(this.variable);
-        assert.isNotNull(this.variableMap.getVariableById('id1'));
+        const event = new Blockly.Events.VarCreate(variable);
+        assert.isNotNull(variableMap.getVariableById('id1'));
         event.run(false);
       });
 
@@ -981,23 +1065,28 @@ suite('Events', function () {
           varType: 'type2',
           varName: 'name2',
         };
-        const event = eventUtils.fromJson(json, this.workspace);
-        assert.isNull(this.variableMap.getVariableById('id2'));
+        const event = Blockly.Events.fromJson(json, workspace);
+        assert.isNull(variableMap.getVariableById('id2'));
         event.run(false);
-        assertVariableValues(this.variableMap, 'name2', 'type2', 'id2');
+        assertVariableValues(variableMap, 'name2', 'type2', 'id2');
       });
 
       test('Var rename', function () {
-        const event = new Blockly.Events.VarRename(this.variable, 'name2');
+        const event = new Blockly.Events.VarRename(variable, 'name2');
         event.run(false);
-        assert.isNull(this.variableMap.getVariable('name2'));
-        checkVariableValues(this.variableMap, 'name1', 'type1', 'id1');
+        assert.isNull(variableMap.getVariable('name2'));
+        checkVariableValues(variableMap, 'name1', 'type1', 'id1');
       });
     });
   });
 
   suite('Event firing and reordering', function () {
-    function newDisconnectEvent(parent, child, inputName, workspaceId) {
+    function newDisconnectEvent(
+      parent: Blockly.Block,
+      child: Blockly.Block,
+      inputName: string,
+      workspaceId: string,
+    ) {
       const event = new Blockly.Events.BlockMove(child);
       event.workspaceId = workspaceId;
       event.oldParentId = parent.id;
@@ -1009,7 +1098,12 @@ suite('Events', function () {
       return event;
     }
 
-    function newConnectEvent(parent, child, inputName, workspaceId) {
+    function newConnectEvent(
+      parent: Blockly.Block,
+      child: Blockly.Block,
+      inputName: string,
+      workspaceId: string,
+    ) {
       const event = new Blockly.Events.BlockMove(child);
       event.workspaceId = workspaceId;
       event.oldParentId = undefined;
@@ -1021,7 +1115,7 @@ suite('Events', function () {
       return event;
     }
 
-    function newMutationEvent(block, workspaceId) {
+    function newMutationEvent(block: Blockly.Block, workspaceId: string) {
       const event = new Blockly.Events.BlockChange(block);
       event.workspaceId = workspaceId;
       event.element = 'mutation';
@@ -1033,20 +1127,20 @@ suite('Events', function () {
     const eventListener = sinon.spy();
 
     setup(function () {
-      this.workspace.addChangeListener(eventListener);
+      workspace.addChangeListener(eventListener);
     });
 
     teardown(function () {
-      this.workspace.removeChangeListener(eventListener);
+      workspace.removeChangeListener(eventListener);
       eventListener.resetHistory();
     });
 
     test('Events are fired', function () {
       // Disable events during block creation to avoid firing BlockCreate
       // events.
-      eventUtils.disable();
-      const block = this.workspace.newBlock('simple_test_block', '1');
-      eventUtils.enable();
+      Blockly.Events.disable();
+      const block = workspace.newBlock('simple_test_block', '1');
+      Blockly.Events.enable();
 
       assert.equal(eventListener.callCount, 0);
       const events = [
@@ -1055,7 +1149,7 @@ suite('Events', function () {
         new Blockly.Events.Click(block),
       ];
       events.forEach((e) => Blockly.Events.fire(e));
-      this.clock.runAll();
+      clock.runAll();
 
       assert.equal(eventListener.callCount, events.length, 'Fired event count');
       for (let i = 0; i < events.length; i++) {
@@ -1068,22 +1162,22 @@ suite('Events', function () {
     });
 
     test('BlockChange event reordered', function () {
-      eventUtils.disable();
-      const parent = this.workspace.newBlock('inputs_test_block', 'parent');
-      const child1 = this.workspace.newBlock('statement_test_block', 'child1');
-      const child2 = this.workspace.newBlock('statement_test_block', 'child2');
-      eventUtils.enable();
+      Blockly.Events.disable();
+      const parent = workspace.newBlock('inputs_test_block', 'parent');
+      const child1 = workspace.newBlock('statement_test_block', 'child1');
+      const child2 = workspace.newBlock('statement_test_block', 'child2');
+      Blockly.Events.enable();
 
       assert.equal(eventListener.callCount, 0);
       const events = [
-        newDisconnectEvent(parent, child1, 'STATEMENT1', this.workspace.id),
-        newDisconnectEvent(parent, child2, 'STATEMENT2', this.workspace.id),
-        newConnectEvent(parent, child1, 'STATEMENT1', this.workspace.id),
-        newConnectEvent(parent, child2, 'STATEMENT2', this.workspace.id),
-        newMutationEvent(parent, this.workspace.id),
+        newDisconnectEvent(parent, child1, 'STATEMENT1', workspace.id),
+        newDisconnectEvent(parent, child2, 'STATEMENT2', workspace.id),
+        newConnectEvent(parent, child1, 'STATEMENT1', workspace.id),
+        newConnectEvent(parent, child2, 'STATEMENT2', workspace.id),
+        newMutationEvent(parent, workspace.id),
       ];
       events.forEach((e) => Blockly.Events.fire(e));
-      this.clock.runAll();
+      clock.runAll();
 
       assert.equal(eventListener.callCount, events.length, 'Fired event count');
       assert.equal(
@@ -1117,20 +1211,20 @@ suite('Events', function () {
       const workspace2 = new Blockly.Workspace();
       workspace2.addChangeListener(eventListener);
 
-      eventUtils.disable();
-      const parent = this.workspace.newBlock('inputs_test_block', 'parent');
-      const child = this.workspace.newBlock('statement_test_block', 'child');
-      const child2 = this.workspace.newBlock('statement_test_block', 'child2');
-      eventUtils.enable();
+      Blockly.Events.disable();
+      const parent = workspace.newBlock('inputs_test_block', 'parent');
+      const child = workspace.newBlock('statement_test_block', 'child');
+      const child2 = workspace.newBlock('statement_test_block', 'child2');
+      Blockly.Events.enable();
 
       assert.equal(eventListener.callCount, 0);
       const events = [
-        newDisconnectEvent(parent, child, 'STATEMENT1', this.workspace.id),
-        newConnectEvent(parent, child2, 'STATEMENT1', this.workspace.id),
+        newDisconnectEvent(parent, child, 'STATEMENT1', workspace.id),
+        newConnectEvent(parent, child2, 'STATEMENT1', workspace.id),
         newMutationEvent(parent, workspace2.id),
       ];
       events.forEach((e) => Blockly.Events.fire(e));
-      this.clock.runAll();
+      clock.runAll();
 
       assert.equal(eventListener.callCount, events.length, 'Fired event count');
       for (let i = 0; i < events.length; i++) {
@@ -1146,26 +1240,24 @@ suite('Events', function () {
     });
 
     test('BlockChange event for other group not reordered', function () {
-      eventUtils.disable();
-      const parent = this.workspace.newBlock('inputs_test_block', 'parent');
-      const child = this.workspace.newBlock('statement_test_block', 'child');
-      const child2 = this.workspace.newBlock('statement_test_block', 'child2');
-      eventUtils.enable();
+      Blockly.Events.disable();
+      const parent = workspace.newBlock('inputs_test_block', 'parent');
+      const child = workspace.newBlock('statement_test_block', 'child');
+      const child2 = workspace.newBlock('statement_test_block', 'child2');
+      Blockly.Events.enable();
 
       assert.equal(eventListener.callCount, 0);
       const events = [];
-      eventUtils.setGroup('group1');
+      Blockly.Events.setGroup('group1');
       events.push(
-        newDisconnectEvent(parent, child, 'STATEMENT1', this.workspace.id),
+        newDisconnectEvent(parent, child, 'STATEMENT1', workspace.id),
       );
-      events.push(
-        newConnectEvent(parent, child2, 'STATEMENT1', this.workspace.id),
-      );
-      eventUtils.setGroup('group2');
-      events.push(newMutationEvent(parent, this.workspace.id));
+      events.push(newConnectEvent(parent, child2, 'STATEMENT1', workspace.id));
+      Blockly.Events.setGroup('group2');
+      events.push(newMutationEvent(parent, workspace.id));
       events.forEach((e) => Blockly.Events.fire(e));
-      this.clock.runAll();
-      eventUtils.setGroup(false);
+      clock.runAll();
+      Blockly.Events.setGroup(false);
       assert.equal(eventListener.callCount, events.length, 'Fired event count');
       for (let i = 0; i < events.length; i++) {
         assert.equal(
@@ -1177,37 +1269,21 @@ suite('Events', function () {
     });
 
     test('BlockChange event for other parent not reordered', function () {
-      eventUtils.disable();
-      const parent1 = this.workspace.newBlock(
-        'inputs_test_block',
-        'parent1',
-        this.workspace.id,
-      );
-      const parent2 = this.workspace.newBlock(
-        'inputs_test_block',
-        'parent2',
-        this.workspace.id,
-      );
-      const child = this.workspace.newBlock(
-        'statement_test_block',
-        'child',
-        this.workspace.id,
-      );
-      const child2 = this.workspace.newBlock(
-        'statement_test_block',
-        'child2',
-        this.workspace.id,
-      );
-      eventUtils.enable();
+      Blockly.Events.disable();
+      const parent1 = workspace.newBlock('inputs_test_block', 'parent1');
+      const parent2 = workspace.newBlock('inputs_test_block', 'parent2');
+      const child = workspace.newBlock('statement_test_block', 'child');
+      const child2 = workspace.newBlock('statement_test_block', 'child2');
+      Blockly.Events.enable();
 
       assert.equal(eventListener.callCount, 0);
       const events = [
-        newDisconnectEvent(parent1, child, 'STATEMENT1', this.workspace.id),
-        newConnectEvent(parent1, child2, 'STATEMENT1', this.workspace.id),
-        newMutationEvent(parent2, this.workspace.id),
+        newDisconnectEvent(parent1, child, 'STATEMENT1', workspace.id),
+        newConnectEvent(parent1, child2, 'STATEMENT1', workspace.id),
+        newMutationEvent(parent2, workspace.id),
       ];
       events.forEach((e) => Blockly.Events.fire(e));
-      this.clock.runAll();
+      clock.runAll();
 
       assert.equal(eventListener.callCount, events.length, 'Fired event count');
       for (let i = 0; i < events.length; i++) {
@@ -1221,76 +1297,89 @@ suite('Events', function () {
   });
 
   suite('Filters', function () {
-    function addMoveEvent(events, block, newX, newY) {
-      events.push(new Blockly.Events.BlockMove(block));
-      block.xy = new Blockly.utils.Coordinate(newX, newY);
-      events[events.length - 1].recordNew();
+    function addMoveEvent(
+      events: Blockly.Events.Abstract[],
+      block: Blockly.Block,
+      newX: number,
+      newY: number,
+    ) {
+      const event = new Blockly.Events.BlockMove(block);
+      events.push(event);
+      const origin = block.getRelativeToSurfaceXY();
+      block.moveBy(newX - origin.x, newY - origin.y);
+      event.recordNew();
     }
 
-    function addMoveEventParent(events, block, parent) {
-      events.push(new Blockly.Events.BlockMove(block));
+    function addMoveEventParent(
+      events: Blockly.Events.Abstract[],
+      block: Blockly.Block,
+      parent: Blockly.Block | null,
+    ) {
+      const event = new Blockly.Events.BlockMove(block);
+      events.push(event);
       block.setParent(parent);
-      events[events.length - 1].recordNew();
+      event.recordNew();
     }
 
     test('No removed, order unchanged', function () {
-      const block = this.workspace.newBlock('field_variable_test_block', '1');
+      const block = workspace.newBlock('field_variable_test_block', '1');
       const events = [
         new Blockly.Events.BlockCreate(block),
         new Blockly.Events.BlockMove(block),
         new Blockly.Events.BlockChange(block, 'field', 'VAR', 'id1', 'id2'),
         new Blockly.Events.Click(block),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 4); // no event should have been removed.
       // test that the order hasn't changed
-      assert.isTrue(filteredEvents[0] instanceof Blockly.Events.BlockCreate);
-      assert.isTrue(filteredEvents[1] instanceof Blockly.Events.BlockMove);
-      assert.isTrue(filteredEvents[2] instanceof Blockly.Events.BlockChange);
-      assert.isTrue(filteredEvents[3] instanceof Blockly.Events.Click);
+      assert.instanceOf(filteredEvents[0], Blockly.Events.BlockCreate);
+      assert.instanceOf(filteredEvents[1], Blockly.Events.BlockMove);
+      assert.instanceOf(filteredEvents[2], Blockly.Events.BlockChange);
+      assert.instanceOf(filteredEvents[3], Blockly.Events.Click);
     });
 
     test('Different blocks no removed', function () {
-      const block1 = this.workspace.newBlock('field_variable_test_block', '1');
-      const block2 = this.workspace.newBlock('field_variable_test_block', '2');
+      const block1 = workspace.newBlock('field_variable_test_block', '1');
+      const block2 = workspace.newBlock('field_variable_test_block', '2');
       const events = [
         new Blockly.Events.BlockCreate(block1),
         new Blockly.Events.BlockMove(block1),
         new Blockly.Events.BlockCreate(block2),
         new Blockly.Events.BlockMove(block2),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 4); // no event should have been removed.
     });
 
     test('Forward', function () {
-      const block = this.workspace.newBlock('field_variable_test_block', '1');
+      const block = workspace.newBlock('field_variable_test_block', '1');
       const events = [new Blockly.Events.BlockCreate(block)];
       addMoveEvent(events, block, 1, 1);
       addMoveEvent(events, block, 2, 2);
       addMoveEvent(events, block, 3, 3);
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 2); // duplicate moves should have been removed.
       // test that the order hasn't changed
-      assert.isTrue(filteredEvents[0] instanceof Blockly.Events.BlockCreate);
-      assert.isTrue(filteredEvents[1] instanceof Blockly.Events.BlockMove);
-      assert.equal(filteredEvents[1].newCoordinate.x, 3);
-      assert.equal(filteredEvents[1].newCoordinate.y, 3);
+      assert.instanceOf(filteredEvents[0], Blockly.Events.BlockCreate);
+      assert.instanceOf(filteredEvents[1], Blockly.Events.BlockMove);
+      assert.equal(filteredEvents[1].newCoordinate?.x, 3);
+      assert.equal(filteredEvents[1].newCoordinate?.y, 3);
     });
 
     test('Merge block move events', function () {
-      const block = this.workspace.newBlock('field_variable_test_block', '1');
-      const events = [];
+      const block = workspace.newBlock('field_variable_test_block', '1');
+      const events: Blockly.Events.Abstract[] = [];
       addMoveEvent(events, block, 0, 0);
       addMoveEvent(events, block, 1, 1);
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 1); // second move event merged into first
-      assert.equal(filteredEvents[0].newCoordinate.x, 1);
-      assert.equal(filteredEvents[0].newCoordinate.y, 1);
+      assert.instanceOf(filteredEvents[0], Blockly.Events.BlockMove);
+      assert.equal(filteredEvents[0].newCoordinate?.x, 1);
+      assert.equal(filteredEvents[0].newCoordinate?.y, 1);
     });
 
     test('Merge block change events', function () {
-      const block1 = this.workspace.newBlock('field_variable_test_block', '1');
+      const block1 = workspace.newBlock('field_variable_test_block', '1');
       const events = [
         new Blockly.Events.BlockChange(block1, 'field', 'VAR', 'item', 'item1'),
         new Blockly.Events.BlockChange(
@@ -1301,60 +1390,81 @@ suite('Events', function () {
           'item2',
         ),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 1); // second change event merged into first
+      assert.instanceOf(filteredEvents[0], Blockly.Events.BlockChange);
       assert.equal(filteredEvents[0].oldValue, 'item');
       assert.equal(filteredEvents[0].newValue, 'item2');
     });
 
     test('Merge viewport change events', function () {
       const events = [
-        new Blockly.Events.ViewportChange(1, 2, 3, this.workspace, 4),
-        new Blockly.Events.ViewportChange(5, 6, 7, this.workspace, 8),
+        new Blockly.Events.ViewportChange(1, 2, 3, workspace.id, 4),
+        new Blockly.Events.ViewportChange(5, 6, 7, workspace.id, 8),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       assert.equal(filteredEvents.length, 1); // second change event merged into first
+      assert.instanceOf(filteredEvents[0], Blockly.Events.ViewportChange);
       assert.equal(filteredEvents[0].viewTop, 5);
       assert.equal(filteredEvents[0].viewLeft, 6);
       assert.equal(filteredEvents[0].scale, 7);
       assert.equal(filteredEvents[0].oldScale, 8);
     });
 
-    test('Merge ui events', function () {
-      const block1 = this.workspace.newBlock('field_variable_test_block', '1');
-      const block2 = this.workspace.newBlock('field_variable_test_block', '2');
-      const block3 = this.workspace.newBlock('field_variable_test_block', '3');
+    test('Merge ui events', function (this: Mocha.Context) {
+      const workspaceSvg = Blockly.inject('blocklyDiv', {
+        ...DEFAULT_INJECT_OPTIONS,
+      });
+
+      const block1 = workspaceSvg.newBlock('field_variable_test_block', '1');
+      const block2 = workspaceSvg.newBlock('field_variable_test_block', '2');
+      const block3 = workspaceSvg.newBlock('field_variable_test_block', '3');
       const events = [
-        new Blockly.Events.BubbleOpen(block1, true, 'comment'),
+        new Blockly.Events.BubbleOpen(
+          block1,
+          true,
+          Blockly.Events.BubbleType.COMMENT,
+        ),
         new Blockly.Events.Click(block1),
-        new Blockly.Events.BubbleOpen(block2, true, 'mutator'),
+        new Blockly.Events.BubbleOpen(
+          block2,
+          true,
+          Blockly.Events.BubbleType.MUTATOR,
+        ),
         new Blockly.Events.Click(block2),
-        new Blockly.Events.BubbleOpen(block3, true, 'warning'),
+        new Blockly.Events.BubbleOpen(
+          block3,
+          true,
+          Blockly.Events.BubbleType.WARNING,
+        ),
         new Blockly.Events.Click(block3),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       // click event merged into corresponding *Open event
       assert.equal(filteredEvents.length, 3);
-      assert.isTrue(filteredEvents[0] instanceof Blockly.Events.BubbleOpen);
-      assert.isTrue(filteredEvents[1] instanceof Blockly.Events.BubbleOpen);
-      assert.isTrue(filteredEvents[2] instanceof Blockly.Events.BubbleOpen);
+      assert.instanceOf(filteredEvents[0], Blockly.Events.BubbleOpen);
+      assert.instanceOf(filteredEvents[1], Blockly.Events.BubbleOpen);
+      assert.instanceOf(filteredEvents[2], Blockly.Events.BubbleOpen);
       assert.equal(filteredEvents[0].bubbleType, 'comment');
       assert.equal(filteredEvents[1].bubbleType, 'mutator');
       assert.equal(filteredEvents[2].bubbleType, 'warning');
+
+      workspaceTeardown.call(this, workspaceSvg);
     });
 
     test('Colliding events not dropped', function () {
       // Tests that events that collide on a (event, block, workspace) tuple
       // but cannot be merged do not get dropped during filtering.
-      const block = this.workspace.newBlock('field_variable_test_block', '1');
+      const block = workspace.newBlock('field_variable_test_block', '1');
       const events = [
         new Blockly.Events.Click(block),
         new Blockly.Events.BlockDrag(block, true),
       ];
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       // click and stackclick should both exist
       assert.equal(filteredEvents.length, 2);
-      assert.isTrue(filteredEvents[0] instanceof Blockly.Events.Click);
+      assert.instanceOf(filteredEvents[0], Blockly.Events.Click);
+      assert.instanceOf(filteredEvents[1], Blockly.Events.BlockDrag);
       assert.equal(filteredEvents[1].isStart, true);
     });
 
@@ -1366,12 +1476,12 @@ suite('Events', function () {
       // that two move events that do get merged (disconnecting and
       // reconnecting a block in response to a mutator change) are filtered
       // from the queue.
-      const block = this.workspace.newBlock('field_variable_test_block', '1');
+      const block = workspace.newBlock('field_variable_test_block', '1');
       block.setParent(null);
-      const events = [];
+      const events: Blockly.Events.Abstract[] = [];
       addMoveEventParent(events, block, null);
       addMoveEventParent(events, block, null);
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       // The two events should be merged, but because nothing has changed
       // they will be filtered out.
       assert.equal(filteredEvents.length, 0);
@@ -1383,16 +1493,16 @@ suite('Events', function () {
       // See github.com/google/blockly/pull/1892 for a worked example showing
       // how merging non-consecutive events can fail when replacing a shadow
       // block.
-      const block1 = createSimpleTestBlock(this.workspace);
-      const block2 = createSimpleTestBlock(this.workspace);
+      const block1 = createSimpleTestBlock(workspace);
+      const block2 = createSimpleTestBlock(workspace);
 
-      const events = [];
+      const events: Blockly.Events.Abstract[] = [];
       addMoveEvent(events, block1, 1, 1);
       addMoveEvent(events, block2, 1, 1);
       events.push(new Blockly.Events.BlockDelete(block2));
       addMoveEvent(events, block1, 2, 2);
 
-      const filteredEvents = eventUtils.filter(events);
+      const filteredEvents = Blockly.Events.filter(events);
       // Nothing should have merged.
       assert.equal(filteredEvents.length, 4);
       // test that the order hasn't changed
@@ -1404,14 +1514,16 @@ suite('Events', function () {
   });
 
   suite('Firing', function () {
+    let changeListenerSpy: sinon.SinonSpy;
     setup(function () {
-      this.changeListenerSpy = createChangeListenerSpy(this.workspace);
+      changeListenerSpy = createChangeListenerSpy(workspace);
     });
 
-    test('Block dispose triggers Delete', function () {
+    test('Block dispose triggers Delete', function (this: Mocha.Context) {
       let workspaceSvg;
       try {
         const toolbox = document.getElementById('toolbox-categories');
+        assert.exists(toolbox);
         workspaceSvg = Blockly.inject('blocklyDiv', {
           ...DEFAULT_INJECT_OPTIONS,
           toolbox: toolbox,
@@ -1423,14 +1535,13 @@ suite('Events', function () {
         const expectedId = block.id;
 
         // Run all queued events.
-        this.clock.runAll();
+        clock.runAll();
 
-        this.changeListenerSpy.resetHistory();
         const changeListenerSpy = createChangeListenerSpy(workspaceSvg);
         block.dispose();
 
         // Run all queued events.
-        this.clock.runAll();
+        clock.runAll();
 
         assertNthCallEventArgEquals(
           changeListenerSpy,
@@ -1442,9 +1553,7 @@ suite('Events', function () {
         );
 
         // Expect the workspace to not have a variable with the block's ID.
-        assert.isNull(
-          this.workspace.getVariableMap().getVariableById(block.id),
-        );
+        assert.isNull(workspace.getVariableMap().getVariableById(block.id));
       } finally {
         workspaceTeardown.call(this, workspaceSvg);
       }
@@ -1453,42 +1562,40 @@ suite('Events', function () {
     test('New block new var', function () {
       const TEST_GROUP_ID = 'test_group_id';
       Blockly.Events.setGroup(TEST_GROUP_ID);
-      const block = this.workspace.newBlock('field_variable_test_block');
-      const TEST_VAR_ID = block.getField('VAR').getValue();
+      const block = workspace.newBlock('field_variable_test_block');
+      const TEST_VAR_ID = block.getField('VAR')?.getValue();
       const TEST_BLOCK_ID = block.id;
       const TEST_VAR_NAME = 'item'; //  As defined in block's json.
 
       // Run all queued events.
-      this.clock.runAll();
+      clock.runAll();
 
       Blockly.Events.setGroup(false);
 
       // Expect both events to trigger change listener.
-      sinon.assert.calledTwice(this.changeListenerSpy);
+      sinon.assert.calledTwice(changeListenerSpy);
       // Both events should be on undo stack
-      assert.equal(this.workspace.undoStack_.length, 2, 'Undo stack length');
+      assert.equal(workspace.getUndoStack().length, 2, 'Undo stack length');
 
       assertNthCallEventArgEquals(
-        this.changeListenerSpy,
+        changeListenerSpy,
         0,
         Blockly.Events.VarCreate,
         {group: TEST_GROUP_ID, varId: TEST_VAR_ID, varName: TEST_VAR_NAME},
-        this.workspace.id,
+        workspace.id,
         undefined,
       );
       assertNthCallEventArgEquals(
-        this.changeListenerSpy,
+        changeListenerSpy,
         1,
         Blockly.Events.BlockCreate,
         {group: TEST_GROUP_ID},
-        this.workspace.id,
+        workspace.id,
         TEST_BLOCK_ID,
       );
 
       // Expect the workspace to have a variable with ID 'test_var_id'.
-      assert.isNotNull(
-        this.workspace.getVariableMap().getVariableById(TEST_VAR_ID),
-      );
+      assert.isNotNull(workspace.getVariableMap().getVariableById(TEST_VAR_ID));
     });
 
     test('New block new var xml', function () {
@@ -1499,13 +1606,13 @@ suite('Events', function () {
           '  </block>' +
           '</xml>',
       );
-      Blockly.Xml.domToWorkspace(dom, this.workspace);
+      Blockly.Xml.domToWorkspace(dom, workspace);
       const TEST_BLOCK_ID = 'test_block_id';
       const TEST_VAR_ID = 'test_var_id';
       const TEST_VAR_NAME = 'name1';
 
       // Run all queued events.
-      this.clock.runAll();
+      clock.runAll();
 
       // When block is created using domToWorkspace, 5 events are fired:
       // 1. varCreate (events disabled)
@@ -1514,68 +1621,68 @@ suite('Events', function () {
       // 4. move (no-op, is filtered out)
       // 5. finished loading
       // The first varCreate and move event should have been ignored.
-      sinon.assert.callCount(this.changeListenerSpy, 3);
+      sinon.assert.callCount(changeListenerSpy, 3);
       // Expect two events on undo stack: varCreate and block create.
-      assert.equal(this.workspace.undoStack_.length, 2, 'Undo stack length');
+      assert.equal(workspace.getUndoStack().length, 2, 'Undo stack length');
 
       assertNthCallEventArgEquals(
-        this.changeListenerSpy,
+        changeListenerSpy,
         0,
         Blockly.Events.VarCreate,
         {varId: TEST_VAR_ID, varName: TEST_VAR_NAME},
-        this.workspace.id,
+        workspace.id,
         undefined,
       );
-      const group1 = this.changeListenerSpy.getCall(0).firstArg.group;
+      const group1 = changeListenerSpy.getCall(0).firstArg.group;
       assertNthCallEventArgEquals(
-        this.changeListenerSpy,
+        changeListenerSpy,
         1,
         Blockly.Events.BlockCreate,
         {},
-        this.workspace.id,
+        workspace.id,
         TEST_BLOCK_ID,
       );
-      const group2 = this.changeListenerSpy.getCall(1).firstArg.group;
+      const group2 = changeListenerSpy.getCall(1).firstArg.group;
 
       assert.notEqual(group1, '');
       assert.equal(group1, group2);
 
       // Finished loading event should not be part of event group.
       assertNthCallEventArgEquals(
-        this.changeListenerSpy,
+        changeListenerSpy,
         2,
         Blockly.Events.FinishedLoading,
         {group: ''},
-        this.workspace.id,
+        workspace.id,
         undefined,
       );
 
       // Expect the workspace to have a variable with ID 'test_var_id'.
-      assert.isNotNull(
-        this.workspace.getVariableMap().getVariableById(TEST_VAR_ID),
-      );
+      assert.isNotNull(workspace.getVariableMap().getVariableById(TEST_VAR_ID));
     });
   });
   suite('Disable orphans', function () {
+    let workspace: Blockly.WorkspaceSvg;
     setup(function () {
       // disableOrphans needs a WorkspaceSVG
       const toolbox = document.getElementById('toolbox-categories');
-      this.workspace = Blockly.inject('blocklyDiv', {
+      assert.exists(toolbox);
+      workspace = Blockly.inject('blocklyDiv', {
         ...DEFAULT_INJECT_OPTIONS,
         toolbox: toolbox,
       });
     });
-    teardown(function () {
-      workspaceTeardown.call(this, this.workspace);
+    teardown(function (this: Mocha.Context) {
+      workspaceTeardown.call(this, workspace);
     });
     test('Created orphan block is disabled', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
-      const block = this.workspace.newBlock('controls_for');
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
+      const block = workspace.newBlock('controls_for');
       block.initSvg();
       block.render();
 
       // Fire all events
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isFalse(
         block.isEnabled(),
@@ -1583,15 +1690,15 @@ suite('Events', function () {
       );
     });
     test('Created procedure block is enabled', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
 
       // Procedure block is never an orphan
-      const functionBlock = this.workspace.newBlock('procedures_defnoreturn');
+      const functionBlock = workspace.newBlock('procedures_defnoreturn');
       functionBlock.initSvg();
       functionBlock.render();
 
       // Fire all events
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isTrue(
         functionBlock.isEnabled(),
@@ -1599,23 +1706,24 @@ suite('Events', function () {
       );
     });
     test('Moving a block to top-level disables it', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
-      const functionBlock = this.workspace.newBlock('procedures_defnoreturn');
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
+      const functionBlock = workspace.newBlock('procedures_defnoreturn');
       functionBlock.initSvg();
       functionBlock.render();
 
-      const block = this.workspace.newBlock('controls_for');
+      const block = workspace.newBlock('controls_for');
       block.initSvg();
       block.render();
 
       // Connect the block to the function block input stack
-      functionBlock.inputList[1].connection.connect(block.previousConnection);
+      assert.exists(block.previousConnection);
+      functionBlock.inputList[1].connection?.connect(block.previousConnection);
 
       // Disconnect it again
       block.unplug(false);
 
       // Fire all events
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isFalse(
         block.isEnabled(),
@@ -1623,20 +1731,21 @@ suite('Events', function () {
       );
     });
     test('Giving block a parent enables it', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
-      const functionBlock = this.workspace.newBlock('procedures_defnoreturn');
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
+      const functionBlock = workspace.newBlock('procedures_defnoreturn');
       functionBlock.initSvg();
       functionBlock.render();
 
-      const block = this.workspace.newBlock('controls_for');
+      const block = workspace.newBlock('controls_for');
       block.initSvg();
       block.render();
 
       // Connect the block to the function block input stack
-      functionBlock.inputList[1].connection.connect(block.previousConnection);
+      assert.exists(block.previousConnection);
+      functionBlock.inputList[1].connection?.connect(block.previousConnection);
 
       // Fire all events
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isTrue(
         block.isEnabled(),
@@ -1644,46 +1753,48 @@ suite('Events', function () {
       );
     });
     test('disableOrphans events are not undoable', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
-      const functionBlock = this.workspace.newBlock('procedures_defnoreturn');
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
+      const functionBlock = workspace.newBlock('procedures_defnoreturn');
       functionBlock.initSvg();
       functionBlock.render();
 
-      const block = this.workspace.newBlock('controls_for');
+      const block = workspace.newBlock('controls_for');
       block.initSvg();
       block.render();
 
       // Connect the block to the function block input stack
-      functionBlock.inputList[1].connection.connect(block.previousConnection);
+      assert.exists(block.previousConnection);
+      functionBlock.inputList[1].connection?.connect(block.previousConnection);
 
       // Disconnect it again
       block.unplug(false);
 
       // Fire all events
-      this.clock.runAll();
+      clock.runAll();
 
-      const disabledEvents = this.workspace
+      const disabledEvents = workspace
         .getUndoStack()
-        .filter((e) => e.element === 'disabled');
+        .filter(
+          (e) =>
+            e instanceof Blockly.Events.BlockChange && e.element === 'disabled',
+        );
       assert.isEmpty(
         disabledEvents,
         'Undo stack should not contain any disabled events',
       );
     });
     test('Orphan is disabled by end-of-drag event', function () {
-      this.workspace.addChangeListener(eventUtils.disableOrphans);
+      workspace.addChangeListener(Blockly.Events.disableOrphans);
 
       // Simulate a drag/move being in progress, as happens when a block is
       // inserted from the flyout via the keyboard. The block-create event
       // fires while dragging, so its orphan-disabling branch is skipped.
-      const isDraggingStub = sinon
-        .stub(this.workspace, 'isDragging')
-        .returns(true);
-      const block = this.workspace.newBlock('controls_for');
+      const isDraggingStub = sinon.stub(workspace, 'isDragging').returns(true);
+      const block = workspace.newBlock('controls_for');
       block.initSvg();
       block.render();
 
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isTrue(
         block.isEnabled(),
@@ -1693,11 +1804,11 @@ suite('Events', function () {
       // The drag ends with no further move event (e.g. the block was
       // committed in place). The end-of-drag event should disable the orphan.
       isDraggingStub.returns(false);
-      eventUtils.fire(
+      Blockly.Events.fire(
         new Blockly.Events.BlockDrag(block, false, block.getDescendants(false)),
       );
 
-      this.clock.runAll();
+      clock.runAll();
 
       assert.isFalse(
         block.isEnabled(),

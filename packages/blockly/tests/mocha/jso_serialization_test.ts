@@ -6,6 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   defineRowBlock,
   defineStackBlock,
@@ -18,53 +19,71 @@ import {
 import {
   sharedTestSetup,
   sharedTestTeardown,
-  workspaceTeardown,
 } from './test_helpers/setup_teardown.js';
 
 suite('JSO Serialization', function () {
-  setup(function () {
+  let workspace: Blockly.Workspace;
+  let sandbox: sinon.SinonSandbox;
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
-    this.workspace = new Blockly.Workspace();
-    this.sandbox = sinon.createSandbox();
+    workspace = new Blockly.Workspace();
+    sandbox = sinon.createSandbox();
 
     defineStackBlock();
     defineRowBlock();
     defineStatementBlock();
-
-    this.variableMap = this.workspace.getVariableMap();
   });
 
-  teardown(function () {
-    this.sandbox.restore();
-    workspaceTeardown.call(this, this.workspace);
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sandbox.restore();
+    sharedTestTeardown.call(this, workspace);
   });
 
-  function assertProperty(obj, property, value) {
-    assert.deepEqual(obj[property], value);
+  function assertProperty(
+    obj:
+      | Blockly.serialization.blocks.State
+      | Blockly.serialization.workspaceComments.State
+      | null,
+    property: string,
+    value: string | number | boolean | object | undefined,
+  ) {
+    assert.exists(obj);
+    if (property in obj) {
+      assert.deepEqual((obj as Record<string, unknown>)[property], value);
+    } else {
+      assert.isUndefined(value);
+    }
   }
 
-  function assertNoProperty(obj, property) {
+  function assertNoProperty(
+    obj:
+      | Blockly.serialization.blocks.State
+      | Blockly.serialization.workspaceComments.State
+      | null,
+    property: string,
+  ) {
+    assert.exists(obj);
     assertProperty(obj, property, undefined);
   }
 
   suite('Blocks', function () {
     test('Null on insertionMarkers', function () {
-      const block = this.workspace.newBlock('row_block');
+      const block = workspace.newBlock('row_block');
       block.setInsertionMarker(true);
       const jso = Blockly.serialization.blocks.save(block);
       assert.isNull(jso);
     });
 
     test('Basic', function () {
-      const block = this.workspace.newBlock('row_block');
+      const block = workspace.newBlock('row_block');
       const jso = Blockly.serialization.blocks.save(block);
       assertProperty(jso, 'type', 'row_block');
       assertProperty(jso, 'id', block.id);
     });
 
     test('saveId false', function () {
-      const block = this.workspace.newBlock('row_block');
+      const block = workspace.newBlock('row_block');
       const jso = Blockly.serialization.blocks.save(block, {saveIds: false});
       assertProperty(jso, 'id', undefined);
     });
@@ -72,14 +91,14 @@ suite('JSO Serialization', function () {
     suite('Attributes', function () {
       suite('Collapsed', function () {
         test('True', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setCollapsed(true);
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'collapsed', true);
         });
 
         test('False', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setCollapsed(false);
           const jso = Blockly.serialization.blocks.save(block);
           assertNoProperty(jso, 'collapsed');
@@ -88,21 +107,21 @@ suite('JSO Serialization', function () {
 
       suite('DisabledReasons', function () {
         test('One reason', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setDisabledReason(true, 'test reason');
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'disabledReasons', ['test reason']);
         });
 
         test('Zero reasons', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setDisabledReason(false, 'test reason');
           const jso = Blockly.serialization.blocks.save(block);
           assertNoProperty(jso, 'disabledReasons');
         });
 
         test('Multiple reasons', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setDisabledReason(true, 'test reason 1');
           block.setDisabledReason(true, 'test reason 2');
           const jso = Blockly.serialization.blocks.save(block);
@@ -115,27 +134,27 @@ suite('JSO Serialization', function () {
 
       suite('Inline', function () {
         test('True', function () {
-          const block = this.workspace.newBlock('statement_block');
+          const block = workspace.newBlock('statement_block');
           block.setInputsInline(true);
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'inline', true);
         });
 
         test('False', function () {
-          const block = this.workspace.newBlock('statement_block');
+          const block = workspace.newBlock('statement_block');
           block.setInputsInline(false);
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'inline', false);
         });
 
         test('undefined', function () {
-          const block = this.workspace.newBlock('statement_block');
+          const block = workspace.newBlock('statement_block');
           const jso = Blockly.serialization.blocks.save(block);
           assertNoProperty(jso, 'inline');
         });
 
         test('True, matching default', function () {
-          const block = this.workspace.newBlock('statement_block');
+          const block = workspace.newBlock('statement_block');
           block.setInputsInline(true);
           block.inputsInlineDefault = true;
           const jso = Blockly.serialization.blocks.save(block);
@@ -143,7 +162,7 @@ suite('JSO Serialization', function () {
         });
 
         test('False, matching default', function () {
-          const block = this.workspace.newBlock('statement_block');
+          const block = workspace.newBlock('statement_block');
           block.setInputsInline(false);
           block.inputsInlineDefault = false;
           const jso = Blockly.serialization.blocks.save(block);
@@ -153,13 +172,13 @@ suite('JSO Serialization', function () {
 
       suite('Data', function () {
         test('No data', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           const jso = Blockly.serialization.blocks.save(block);
           assertNoProperty(jso, 'data');
         });
 
         test('With data', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.data = 'some data';
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'data', 'some data');
@@ -169,14 +188,14 @@ suite('JSO Serialization', function () {
 
     suite('Coords', function () {
       test('No coordinates', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         const jso = Blockly.serialization.blocks.save(block);
         assertNoProperty(jso, 'x');
         assertNoProperty(jso, 'y');
       });
 
       test('Simple', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.moveBy(42, 42);
         const jso = Blockly.serialization.blocks.save(block, {
           addCoordinates: true,
@@ -186,7 +205,7 @@ suite('JSO Serialization', function () {
       });
 
       test('Negative', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.moveBy(-42, -42);
         const jso = Blockly.serialization.blocks.save(block, {
           addCoordinates: true,
@@ -196,7 +215,7 @@ suite('JSO Serialization', function () {
       });
 
       test('Zero', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         const jso = Blockly.serialization.blocks.save(block, {
           addCoordinates: true,
         });
@@ -208,7 +227,7 @@ suite('JSO Serialization', function () {
     // Mutators.
     suite('Extra state', function () {
       test('Simple value', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.saveExtraState = function () {
           return 'some extra state';
         };
@@ -217,7 +236,7 @@ suite('JSO Serialization', function () {
       });
 
       test('Object', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.saveExtraState = function () {
           return {
             'extra1': 'state1',
@@ -234,7 +253,7 @@ suite('JSO Serialization', function () {
       });
 
       test('Array', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.saveExtraState = function () {
           return ['state1', 42, true];
         };
@@ -243,7 +262,7 @@ suite('JSO Serialization', function () {
       });
 
       test('Xml hooks', function () {
-        const block = this.workspace.newBlock('row_block');
+        const block = workspace.newBlock('row_block');
         block.mutationToDom = function () {
           const container = Blockly.utils.xml.createElement('mutation');
           container.setAttribute('value', 'some value');
@@ -261,7 +280,7 @@ suite('JSO Serialization', function () {
     suite('Icons', function () {
       suite('Comment', function () {
         test('Basic', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setCommentText('test');
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'icons', {
@@ -275,9 +294,9 @@ suite('JSO Serialization', function () {
         });
 
         test('Pinned', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setCommentText('test');
-          block.getIcon(Blockly.icons.CommentIcon.TYPE).setBubbleVisible(true);
+          block.getIcon(Blockly.icons.CommentIcon.TYPE)?.setBubbleVisible(true);
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'icons', {
             'comment': {
@@ -290,11 +309,11 @@ suite('JSO Serialization', function () {
         });
 
         test('Size', function () {
-          const block = this.workspace.newBlock('row_block');
+          const block = workspace.newBlock('row_block');
           block.setCommentText('test');
           block
             .getIcon(Blockly.icons.CommentIcon.TYPE)
-            .setBubbleSize(new Blockly.utils.Size(320, 40));
+            ?.setBubbleSize(new Blockly.utils.Size(320, 40));
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'icons', {
             'comment': {
@@ -310,7 +329,7 @@ suite('JSO Serialization', function () {
 
     suite('Fields', function () {
       class StringStateField extends Blockly.Field {
-        constructor(value, validator = undefined, config = undefined) {
+        constructor(value: string, validator = undefined, config = undefined) {
           super(value, validator, config);
           this.SERIALIZABLE = true;
         }
@@ -321,7 +340,7 @@ suite('JSO Serialization', function () {
       }
 
       class ObjectStateField extends Blockly.Field {
-        constructor(value, validator = undefined, config = undefined) {
+        constructor(value: string, validator = undefined, config = undefined) {
           super(value, validator, config);
           this.SERIALIZABLE = true;
         }
@@ -336,7 +355,7 @@ suite('JSO Serialization', function () {
       }
 
       class ArrayStateField extends Blockly.Field {
-        constructor(value, validator = undefined, config = undefined) {
+        constructor(value: string, validator = undefined, config = undefined) {
           super(value, validator, config);
           this.SERIALIZABLE = true;
         }
@@ -346,23 +365,16 @@ suite('JSO Serialization', function () {
         }
       }
 
-      class XmlStateField extends Blockly.Field {
-        constructor(value, validator = undefined, config = undefined) {
-          super(value, validator, config);
-          this.SERIALIZABLE = true;
-        }
-      }
-
       test('Simple value', function () {
-        const block = this.workspace.newBlock('row_block');
-        block.getInput('INPUT').appendField(new StringStateField(''), 'FIELD');
+        const block = workspace.newBlock('row_block');
+        block.getInput('INPUT')?.appendField(new StringStateField(''), 'FIELD');
         const jso = Blockly.serialization.blocks.save(block);
         assertProperty(jso, 'fields', {'FIELD': 'some state'});
       });
 
       test('Object', function () {
-        const block = this.workspace.newBlock('row_block');
-        block.getInput('INPUT').appendField(new ObjectStateField(''), 'FIELD');
+        const block = workspace.newBlock('row_block');
+        block.getInput('INPUT')?.appendField(new ObjectStateField(''), 'FIELD');
         const jso = Blockly.serialization.blocks.save(block);
         assertProperty(jso, 'fields', {
           'FIELD': {
@@ -374,135 +386,133 @@ suite('JSO Serialization', function () {
       });
 
       test('Array', function () {
-        const block = this.workspace.newBlock('row_block');
-        block.getInput('INPUT').appendField(new ArrayStateField(''), 'FIELD');
+        const block = workspace.newBlock('row_block');
+        block.getInput('INPUT')?.appendField(new ArrayStateField(''), 'FIELD');
         const jso = Blockly.serialization.blocks.save(block);
         assertProperty(jso, 'fields', {'FIELD': ['state1', 42, true]});
       });
     });
 
     suite('Connected blocks', function () {
-      setup(function () {
-        this.assertInput = function (jso, name, value) {
-          assert.deepInclude(jso['inputs'][name], value);
-        };
+      function assertInput(
+        jso: Blockly.serialization.blocks.State | null,
+        name: string,
+        value: object,
+      ) {
+        assert.exists(jso);
+        assert.deepInclude(jso['inputs']?.[name], value);
+      }
 
-        this.createBlockWithChild = function (blockType, inputName) {
-          const block = this.workspace.newBlock(blockType);
-          const childBlock = this.workspace.newBlock(blockType);
-          block
-            .getInput(inputName)
-            .connection.connect(
-              childBlock.outputConnection || childBlock.previousConnection,
-            );
-          return {block, childBlock};
-        };
+      function createBlockWithChild(blockType: string, inputName: string) {
+        const block = workspace.newBlock(blockType);
+        const childBlock = workspace.newBlock(blockType);
+        const targetConnection =
+          childBlock.outputConnection || childBlock.previousConnection;
+        assert.exists(targetConnection);
+        block.getInput(inputName)?.connection?.connect(targetConnection);
+        return {block, childBlock};
+      }
 
-        this.createBlockWithShadow = function (blockType, inputName) {
-          const block = this.workspace.newBlock(blockType);
-          block
-            .getInput(inputName)
-            .connection.setShadowDom(
-              Blockly.utils.xml.textToDom(
-                '<shadow type="' + blockType + '" id="test"></shadow>',
-              ),
-            );
-          return block;
-        };
-
-        this.createBlockWithShadowAndChild = function (blockType, inputName) {
-          const block = this.workspace.newBlock(blockType);
-          const childBlock = this.workspace.newBlock(blockType);
-          block
-            .getInput(inputName)
-            .connection.connect(
-              childBlock.outputConnection || childBlock.previousConnection,
-            );
-          block
-            .getInput(inputName)
-            .connection.setShadowDom(
-              Blockly.utils.xml.textToDom(
-                '<shadow type="' + blockType + '" id="test"></shadow>',
-              ),
-            );
-          return {block, childBlock};
-        };
-
-        this.assertChild = function (blockType, inputName) {
-          const {block, childBlock} = this.createBlockWithChild(
-            blockType,
-            inputName,
+      function createBlockWithShadow(blockType: string, inputName: string) {
+        const block = workspace.newBlock(blockType);
+        block
+          .getInput(inputName)
+          ?.connection?.setShadowDom(
+            Blockly.utils.xml.textToDom(
+              '<shadow type="' + blockType + '" id="test"></shadow>',
+            ),
           );
-          const jso = Blockly.serialization.blocks.save(block);
-          this.assertInput(jso, inputName, {
-            'block': {'type': blockType, 'id': childBlock.id},
-          });
-        };
+        return block;
+      }
 
-        this.assertShadow = function (blockType, inputName) {
-          const block = this.createBlockWithShadow(blockType, inputName);
-          const jso = Blockly.serialization.blocks.save(block);
-          this.assertInput(jso, inputName, {
-            'shadow': {'type': blockType, 'id': 'test'},
-          });
-        };
-
-        this.assertOverwrittenShadow = function (blockType, inputName) {
-          const {block, childBlock} = this.createBlockWithShadowAndChild(
-            blockType,
-            inputName,
+      function createBlockWithShadowAndChild(
+        blockType: string,
+        inputName: string,
+      ) {
+        const block = workspace.newBlock(blockType);
+        const childBlock = workspace.newBlock(blockType);
+        const targetConnection =
+          childBlock.outputConnection || childBlock.previousConnection;
+        assert.exists(targetConnection);
+        block.getInput(inputName)?.connection?.connect(targetConnection);
+        block
+          .getInput(inputName)
+          ?.connection?.setShadowDom(
+            Blockly.utils.xml.textToDom(
+              '<shadow type="' + blockType + '" id="test"></shadow>',
+            ),
           );
-          const jso = Blockly.serialization.blocks.save(block);
-          this.assertInput(jso, inputName, {
-            'block': {
-              'type': blockType,
-              'id': childBlock.id,
-            },
-            'shadow': {
-              'type': blockType,
-              'id': 'test',
-            },
-          });
-        };
+        return {block, childBlock};
+      }
 
-        this.assertNoChild = function (blockType, inputName) {
-          const {block} = this.createBlockWithChild(blockType, inputName);
-          const jso = Blockly.serialization.blocks.save(block, {
-            addInputBlocks: false,
-          });
-          assert.isUndefined(jso['inputs']);
-        };
+      function assertChild(blockType: string, inputName: string) {
+        const {block, childBlock} = createBlockWithChild(blockType, inputName);
+        const jso = Blockly.serialization.blocks.save(block);
+        assertInput(jso, inputName, {
+          'block': {'type': blockType, 'id': childBlock.id},
+        });
+      }
 
-        this.assertNoShadow = function (blockType, inputName) {
-          const block = this.createBlockWithShadow(blockType, inputName);
-          const jso = Blockly.serialization.blocks.save(block, {
-            addInputBlocks: false,
-          });
-          assert.isUndefined(jso['inputs']);
-        };
+      function assertShadow(blockType: string, inputName: string) {
+        const block = createBlockWithShadow(blockType, inputName);
+        const jso = Blockly.serialization.blocks.save(block);
+        assertInput(jso, inputName, {
+          'shadow': {'type': blockType, 'id': 'test'},
+        });
+      }
 
-        this.assertNoOverwrittenShadow = function (blockType, inputName) {
-          const {block} = this.createBlockWithShadowAndChild(
-            blockType,
-            inputName,
-          );
-          const jso = Blockly.serialization.blocks.save(block, {
-            addInputBlocks: false,
-          });
-          assert.isUndefined(jso['inputs']);
-        };
-      });
+      function assertOverwrittenShadow(blockType: string, inputName: string) {
+        const {block, childBlock} = createBlockWithShadowAndChild(
+          blockType,
+          inputName,
+        );
+        const jso = Blockly.serialization.blocks.save(block);
+        assertInput(jso, inputName, {
+          'block': {
+            'type': blockType,
+            'id': childBlock.id,
+          },
+          'shadow': {
+            'type': blockType,
+            'id': 'test',
+          },
+        });
+      }
+
+      function assertNoChild(blockType: string, inputName: string) {
+        const {block} = createBlockWithChild(blockType, inputName);
+        const jso = Blockly.serialization.blocks.save(block, {
+          addInputBlocks: false,
+        });
+        assert.isUndefined(jso?.['inputs']);
+      }
+
+      function assertNoShadow(blockType: string, inputName: string) {
+        const block = createBlockWithShadow(blockType, inputName);
+        const jso = Blockly.serialization.blocks.save(block, {
+          addInputBlocks: false,
+        });
+        assert.isUndefined(jso?.['inputs']);
+      }
+
+      function assertNoOverwrittenShadow(blockType: string, inputName: string) {
+        const {block} = createBlockWithShadowAndChild(blockType, inputName);
+        const jso = Blockly.serialization.blocks.save(block, {
+          addInputBlocks: false,
+        });
+        assert.isUndefined(jso?.['inputs']);
+      }
 
       suite('Editing shadow value', function () {
         test('Not overwritten', function () {
-          const block = this.workspace.newBlock('text_print');
-          block.getInput('TEXT').connection.setShadowState({
+          const block = workspace.newBlock('text_print');
+          block.getInput('TEXT')?.connection?.setShadowState({
             'type': 'text',
             'id': 'id',
           });
-          block.getInputTargetBlock('TEXT').setFieldValue('new value', 'TEXT');
+          block.getInputTargetBlock('TEXT')?.setFieldValue('new value', 'TEXT');
           const jso = Blockly.serialization.blocks.save(block);
-          this.assertInput(jso, 'TEXT', {
+          assertInput(jso, 'TEXT', {
             'shadow': {
               'type': 'text',
               'id': 'id',
@@ -514,18 +524,19 @@ suite('JSO Serialization', function () {
         });
 
         test('Overwritten', function () {
-          const block = this.workspace.newBlock('text_print');
-          block.getInput('TEXT').connection.setShadowState({
+          const block = workspace.newBlock('text_print');
+          block.getInput('TEXT')?.connection?.setShadowState({
             'type': 'text',
             'id': 'id',
           });
-          block.getInputTargetBlock('TEXT').setFieldValue('new value', 'TEXT');
-          const childBlock = this.workspace.newBlock('text');
+          block.getInputTargetBlock('TEXT')?.setFieldValue('new value', 'TEXT');
+          const childBlock = workspace.newBlock('text');
+          assert.exists(childBlock.outputConnection);
           block
             .getInput('TEXT')
-            .connection.connect(childBlock.outputConnection);
+            ?.connection?.connect(childBlock.outputConnection);
           const jso = Blockly.serialization.blocks.save(block);
-          this.assertInput(jso, 'TEXT', {
+          assertInput(jso, 'TEXT', {
             'shadow': {
               'type': 'text',
               'id': 'id',
@@ -547,29 +558,29 @@ suite('JSO Serialization', function () {
       suite('Value', function () {
         suite('With serialization', function () {
           test('Child', function () {
-            this.assertChild('row_block', 'INPUT');
+            assertChild('row_block', 'INPUT');
           });
 
           test('Shadow', function () {
-            this.assertShadow('row_block', 'INPUT');
+            assertShadow('row_block', 'INPUT');
           });
 
           test('Overwritten shadow', function () {
-            this.assertOverwrittenShadow('row_block', 'INPUT');
+            assertOverwrittenShadow('row_block', 'INPUT');
           });
         });
 
         suite('Without serialization', function () {
           test('Child', function () {
-            this.assertNoChild('row_block', 'INPUT');
+            assertNoChild('row_block', 'INPUT');
           });
 
           test('Shadow', function () {
-            this.assertNoShadow('row_block', 'INPUT');
+            assertNoShadow('row_block', 'INPUT');
           });
 
           test('Overwritten shadow', function () {
-            this.assertNoOverwrittenShadow('row_block', 'INPUT');
+            assertNoOverwrittenShadow('row_block', 'INPUT');
           });
         });
       });
@@ -577,29 +588,31 @@ suite('JSO Serialization', function () {
       suite('Statement', function () {
         suite('With serialization', function () {
           test('Child', function () {
-            this.assertChild('statement_block', 'NAME');
+            assertChild('statement_block', 'NAME');
           });
 
           test('Shadow', function () {
-            this.assertShadow('statement_block', 'NAME');
+            assertShadow('statement_block', 'NAME');
           });
 
           test('Overwritten shadow', function () {
-            this.assertOverwrittenShadow('statement_block', 'NAME');
+            assertOverwrittenShadow('statement_block', 'NAME');
           });
 
           test('Child with next blocks', function () {
-            const block = this.workspace.newBlock('statement_block');
-            const childBlock = this.workspace.newBlock('stack_block');
-            const grandChildBlock = this.workspace.newBlock('stack_block');
+            const block = workspace.newBlock('statement_block');
+            const childBlock = workspace.newBlock('stack_block');
+            const grandChildBlock = workspace.newBlock('stack_block');
+            assert.exists(childBlock.previousConnection);
             block
               .getInput('NAME')
-              .connection.connect(childBlock.previousConnection);
-            childBlock.nextConnection.connect(
+              ?.connection?.connect(childBlock.previousConnection);
+            assert.exists(grandChildBlock.previousConnection);
+            childBlock.nextConnection?.connect(
               grandChildBlock.previousConnection,
             );
             const jso = Blockly.serialization.blocks.save(block);
-            this.assertInput(jso, 'NAME', {
+            assertInput(jso, 'NAME', {
               'block': {
                 'type': 'stack_block',
                 'id': childBlock.id,
@@ -616,72 +629,72 @@ suite('JSO Serialization', function () {
 
         suite('Without serialization', function () {
           test('Child', function () {
-            this.assertNoChild('statement_block', 'NAME');
+            assertNoChild('statement_block', 'NAME');
           });
 
           test('Shadow', function () {
-            this.assertNoShadow('statement_block', 'NAME');
+            assertNoShadow('statement_block', 'NAME');
           });
 
           test('Overwritten shadow', function () {
-            this.assertNoOverwrittenShadow('statement_block', 'NAME');
+            assertNoOverwrittenShadow('statement_block', 'NAME');
           });
         });
       });
 
       suite('Next', function () {
-        setup(function () {
-          this.createNextWithChild = function () {
-            const block = this.workspace.newBlock('stack_block');
-            const childBlock = this.workspace.newBlock('stack_block');
-            block.nextConnection.connect(childBlock.previousConnection);
-            return {block, childBlock};
-          };
+        function createNextWithChild() {
+          const block = workspace.newBlock('stack_block');
+          const childBlock = workspace.newBlock('stack_block');
+          assert.exists(childBlock.previousConnection);
+          block.nextConnection?.connect(childBlock.previousConnection);
+          return {block, childBlock};
+        }
 
-          this.createNextWithShadow = function () {
-            const block = this.workspace.newBlock('stack_block');
-            block.nextConnection.setShadowDom(
-              Blockly.utils.xml.textToDom(
-                '<shadow type="stack_block" id="test"></shadow>',
-              ),
-            );
-            return block;
-          };
+        function createNextWithShadow() {
+          const block = workspace.newBlock('stack_block');
+          block.nextConnection?.setShadowDom(
+            Blockly.utils.xml.textToDom(
+              '<shadow type="stack_block" id="test"></shadow>',
+            ),
+          );
+          return block;
+        }
 
-          this.createNextWithShadowAndChild = function () {
-            const block = this.workspace.newBlock('stack_block');
-            const childBlock = this.workspace.newBlock('stack_block');
-            block.nextConnection.connect(childBlock.previousConnection);
-            block.nextConnection.setShadowDom(
-              Blockly.utils.xml.textToDom(
-                '<shadow type="stack_block" id="test"></shadow>',
-              ),
-            );
-            return {block, childBlock};
-          };
-        });
+        function createNextWithShadowAndChild() {
+          const block = workspace.newBlock('stack_block');
+          const childBlock = workspace.newBlock('stack_block');
+          assert.exists(childBlock.previousConnection);
+          block.nextConnection?.connect(childBlock.previousConnection);
+          block.nextConnection?.setShadowDom(
+            Blockly.utils.xml.textToDom(
+              '<shadow type="stack_block" id="test"></shadow>',
+            ),
+          );
+          return {block, childBlock};
+        }
 
         suite('With serialization', function () {
           test('Child', function () {
-            const {block, childBlock} = this.createNextWithChild();
+            const {block, childBlock} = createNextWithChild();
             const jso = Blockly.serialization.blocks.save(block);
-            assert.deepInclude(jso['next'], {
+            assert.deepInclude(jso?.['next'], {
               'block': {'type': 'stack_block', 'id': childBlock.id},
             });
           });
 
           test('Shadow', function () {
-            const block = this.createNextWithShadow();
+            const block = createNextWithShadow();
             const jso = Blockly.serialization.blocks.save(block);
-            assert.deepInclude(jso['next'], {
+            assert.deepInclude(jso?.['next'], {
               'shadow': {'type': 'stack_block', 'id': 'test'},
             });
           });
 
           test('Overwritten shadow', function () {
-            const {block, childBlock} = this.createNextWithShadowAndChild();
+            const {block, childBlock} = createNextWithShadowAndChild();
             const jso = Blockly.serialization.blocks.save(block);
-            assert.deepInclude(jso['next'], {
+            assert.deepInclude(jso?.['next'], {
               'block': {
                 'type': 'stack_block',
                 'id': childBlock.id,
@@ -694,15 +707,17 @@ suite('JSO Serialization', function () {
           });
 
           test('Next block with inputs', function () {
-            const block = this.workspace.newBlock('stack_block');
-            const childBlock = this.workspace.newBlock('statement_block');
-            const grandChildBlock = this.workspace.newBlock('stack_block');
-            block.nextConnection.connect(childBlock.previousConnection);
+            const block = workspace.newBlock('stack_block');
+            const childBlock = workspace.newBlock('statement_block');
+            const grandChildBlock = workspace.newBlock('stack_block');
+            assert.exists(childBlock.previousConnection);
+            block.nextConnection?.connect(childBlock.previousConnection);
+            assert.exists(grandChildBlock.previousConnection);
             childBlock
               .getInput('NAME')
-              .connection.connect(grandChildBlock.previousConnection);
+              ?.connection?.connect(grandChildBlock.previousConnection);
             const jso = Blockly.serialization.blocks.save(block);
-            assert.deepInclude(jso['next'], {
+            assert.deepInclude(jso?.['next'], {
               'block': {
                 'type': 'statement_block',
                 'id': childBlock.id,
@@ -721,27 +736,27 @@ suite('JSO Serialization', function () {
 
         suite('Without serialization', function () {
           test('Child', function () {
-            const {block} = this.createNextWithChild();
+            const {block} = createNextWithChild();
             const jso = Blockly.serialization.blocks.save(block, {
               addNextBlocks: false,
             });
-            assert.isUndefined(jso['next']);
+            assert.isUndefined(jso?.['next']);
           });
 
           test('Shadow', function () {
-            const block = this.createNextWithShadow();
+            const block = createNextWithShadow();
             const jso = Blockly.serialization.blocks.save(block, {
               addNextBlocks: false,
             });
-            assert.isUndefined(jso['next']);
+            assert.isUndefined(jso?.['next']);
           });
 
           test('Overwritten shadow', function () {
-            const {block} = this.createNextWithShadowAndChild();
+            const {block} = createNextWithShadowAndChild();
             const jso = Blockly.serialization.blocks.save(block, {
               addNextBlocks: false,
             });
-            assert.isUndefined(jso['next']);
+            assert.isUndefined(jso?.['next']);
           });
         });
       });
@@ -750,36 +765,44 @@ suite('JSO Serialization', function () {
     suite('Do full serialization', function () {
       suite('True', function () {
         test('Single block', function () {
-          const block = this.workspace.newBlock('variables_get');
+          const block = workspace.newBlock('variables_get');
           const jso = Blockly.serialization.blocks.save(block);
-          assert.deepEqual(jso['fields']['VAR'], {
-            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
+          assert.exists(jso);
+          assert.deepEqual(jso['fields']?.['VAR'], {
+            'id': workspace.getVariableMap().getVariable('item')?.getId(),
             'name': 'item',
             'type': '',
           });
         });
 
         test('Input block', function () {
-          const block = this.workspace.newBlock('row_block');
-          const childBlock = this.workspace.newBlock('variables_get');
+          const block = workspace.newBlock('row_block');
+          const childBlock = workspace.newBlock('variables_get');
+          assert.exists(childBlock.outputConnection);
           block
             .getInput('INPUT')
-            .connection.connect(childBlock.outputConnection);
+            ?.connection?.connect(childBlock.outputConnection);
           const jso = Blockly.serialization.blocks.save(block);
-          assert.deepEqual(jso['inputs']['INPUT']['block']['fields']['VAR'], {
-            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
-            'name': 'item',
-            'type': '',
-          });
+          assert.exists(jso);
+          assert.deepEqual(
+            jso['inputs']?.['INPUT']?.['block']?.['fields']?.['VAR'],
+            {
+              'id': workspace.getVariableMap().getVariable('item')?.getId(),
+              'name': 'item',
+              'type': '',
+            },
+          );
         });
 
         test('Next block', function () {
-          const block = this.workspace.newBlock('stack_block');
-          const childBlock = this.workspace.newBlock('variables_set');
-          block.nextConnection.connect(childBlock.previousConnection);
+          const block = workspace.newBlock('stack_block');
+          const childBlock = workspace.newBlock('variables_set');
+          assert.exists(childBlock.previousConnection);
+          block.nextConnection?.connect(childBlock.previousConnection);
           const jso = Blockly.serialization.blocks.save(block);
-          assert.deepEqual(jso['next']['block']['fields']['VAR'], {
-            'id': this.workspace.getVariableMap().getVariable('item')?.getId(),
+          assert.exists(jso);
+          assert.deepEqual(jso['next']?.['block']?.['fields']?.['VAR'], {
+            'id': workspace.getVariableMap().getVariable('item')?.getId(),
             'name': 'item',
             'type': '',
           });
@@ -788,49 +811,61 @@ suite('JSO Serialization', function () {
 
       suite('False', function () {
         test('Single block', function () {
-          const block = this.workspace.newBlock('variables_get');
+          const block = workspace.newBlock('variables_get');
           const jso = Blockly.serialization.blocks.save(block, {
             doFullSerialization: false,
           });
-          assert.deepEqual(jso['fields']['VAR'], {
-            'id': block.getField('VAR').getValue(),
+          assert.exists(jso);
+          assert.deepEqual(jso['fields']?.['VAR'], {
+            'id': block.getField('VAR')?.getValue(),
           });
-          assert.isUndefined(jso['fields']['VAR']['name']);
-          assert.isUndefined(jso['fields']['VAR']['type']);
+          assert.isUndefined(jso['fields']?.['VAR']['name']);
+          assert.isUndefined(jso['fields']?.['VAR']['type']);
         });
 
         test('Input block', function () {
-          const block = this.workspace.newBlock('row_block');
-          const childBlock = this.workspace.newBlock('variables_get');
+          const block = workspace.newBlock('row_block');
+          const childBlock = workspace.newBlock('variables_get');
+          assert.exists(childBlock.outputConnection);
           block
             .getInput('INPUT')
-            .connection.connect(childBlock.outputConnection);
+            ?.connection?.connect(childBlock.outputConnection);
           const jso = Blockly.serialization.blocks.save(block, {
             doFullSerialization: false,
           });
-          assert.deepEqual(jso['inputs']['INPUT']['block']['fields']['VAR'], {
-            'id': childBlock.getField('VAR').getValue(),
-          });
-          assert.isUndefined(
-            jso['inputs']['INPUT']['block']['fields']['VAR']['name'],
+          assert.exists(jso);
+          assert.deepEqual(
+            jso['inputs']?.['INPUT']?.['block']?.['fields']?.['VAR'],
+            {
+              'id': childBlock.getField('VAR')?.getValue(),
+            },
           );
           assert.isUndefined(
-            jso['inputs']['INPUT']['block']['fields']['VAR']['type'],
+            jso['inputs']?.['INPUT']?.['block']?.['fields']?.['VAR']['name'],
+          );
+          assert.isUndefined(
+            jso['inputs']?.['INPUT']?.['block']?.['fields']?.['VAR']['type'],
           );
         });
 
         test('Next block', function () {
-          const block = this.workspace.newBlock('stack_block');
-          const childBlock = this.workspace.newBlock('variables_set');
-          block.nextConnection.connect(childBlock.previousConnection);
+          const block = workspace.newBlock('stack_block');
+          const childBlock = workspace.newBlock('variables_set');
+          assert.exists(childBlock.previousConnection);
+          block.nextConnection?.connect(childBlock.previousConnection);
           const jso = Blockly.serialization.blocks.save(block, {
             doFullSerialization: false,
           });
-          assert.deepEqual(jso['next']['block']['fields']['VAR'], {
-            'id': childBlock.getField('VAR').getValue(),
+          assert.exists(jso);
+          assert.deepEqual(jso['next']?.['block']?.['fields']?.['VAR'], {
+            'id': childBlock.getField('VAR')?.getValue(),
           });
-          assert.isUndefined(jso['next']['block']['fields']['VAR']['name']);
-          assert.isUndefined(jso['next']['block']['fields']['VAR']['type']);
+          assert.isUndefined(
+            jso['next']?.['block']?.['fields']?.['VAR']['name'],
+          );
+          assert.isUndefined(
+            jso['next']?.['block']?.['fields']?.['VAR']['type'],
+          );
         });
       });
     });
@@ -838,8 +873,8 @@ suite('JSO Serialization', function () {
 
   suite('Variables', function () {
     test('Without type', function () {
-      this.variableMap.createVariable('testVar', '', 'testId');
-      const jso = Blockly.serialization.workspaces.save(this.workspace);
+      workspace.getVariableMap().createVariable('testVar', '', 'testId');
+      const jso = Blockly.serialization.workspaces.save(workspace);
       const variable = jso['variables'][0];
       assertProperty(variable, 'name', 'testVar');
       assertProperty(variable, 'id', 'testId');
@@ -847,8 +882,10 @@ suite('JSO Serialization', function () {
     });
 
     test('With type', function () {
-      this.variableMap.createVariable('testVar', 'testType', 'testId');
-      const jso = Blockly.serialization.workspaces.save(this.workspace);
+      workspace
+        .getVariableMap()
+        .createVariable('testVar', 'testType', 'testId');
+      const jso = Blockly.serialization.workspaces.save(workspace);
       const variable = jso['variables'][0];
       assertProperty(variable, 'name', 'testVar');
       assertProperty(variable, 'id', 'testId');
@@ -857,26 +894,23 @@ suite('JSO Serialization', function () {
   });
 
   suite('Procedures', function () {
+    let serializer: Blockly.serialization.procedures.ProcedureSerializer<
+      MockProcedureModel,
+      MockParameterModel
+    >;
     setup(function () {
-      this.procedureMap = this.workspace.getProcedureMap();
-      this.serializer =
-        new Blockly.serialization.procedures.ProcedureSerializer(
-          MockProcedureModel,
-          MockParameterModel,
-        );
-    });
-
-    teardown(function () {
-      this.procedureMap = null;
-      this.serializer = null;
+      serializer = new Blockly.serialization.procedures.ProcedureSerializer(
+        MockProcedureModel,
+        MockParameterModel,
+      );
     });
 
     test('save is called on the procedure model', function () {
-      const proc = new MockProcedureModel();
-      this.workspace.getProcedureMap().set('test', proc);
-      const spy = this.sandbox.spy(proc, 'saveState');
+      const proc = new MockProcedureModel(workspace);
+      workspace.getProcedureMap().set('test', proc);
+      const spy = sandbox.spy(proc, 'saveState');
 
-      this.serializer.save(this.workspace);
+      serializer.save(workspace);
 
       assert.isTrue(
         spy.calledOnce,
@@ -885,16 +919,16 @@ suite('JSO Serialization', function () {
     });
 
     test('save is called on each parameter model', function () {
-      const proc = new MockProcedureModel();
-      const param1 = new MockParameterModel();
-      const param2 = new MockParameterModel();
+      const proc = new MockProcedureModel(workspace);
+      const param1 = new MockParameterModel(workspace);
+      const param2 = new MockParameterModel(workspace);
       proc.insertParameter(param1, 0);
       proc.insertParameter(param2, 1);
-      this.workspace.getProcedureMap().set('test', proc);
-      const spy1 = this.sandbox.spy(param1, 'saveState');
-      const spy2 = this.sandbox.spy(param2, 'saveState');
+      workspace.getProcedureMap().set('test', proc);
+      const spy1 = sandbox.spy(param1, 'saveState');
+      const spy2 = sandbox.spy(param2, 'saveState');
 
-      this.serializer.save(this.workspace);
+      serializer.save(workspace);
 
       assert.isTrue(
         spy1.calledOnce,
@@ -911,7 +945,7 @@ suite('JSO Serialization', function () {
     suite('IDs', function () {
       test('IDs are saved by default', function () {
         const comment = new Blockly.comments.WorkspaceComment(
-          this.workspace,
+          workspace,
           'testID',
         );
 
@@ -922,7 +956,7 @@ suite('JSO Serialization', function () {
 
       test('saving IDs can be disabled', function () {
         const comment = new Blockly.comments.WorkspaceComment(
-          this.workspace,
+          workspace,
           'testID',
         );
 
@@ -936,7 +970,7 @@ suite('JSO Serialization', function () {
 
     suite('Coordinates', function () {
       test('coordinates are not saved by default', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.moveTo(new Blockly.utils.Coordinate(42, 1337));
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -946,7 +980,7 @@ suite('JSO Serialization', function () {
       });
 
       test('saving coordinates can be enabled', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.moveTo(new Blockly.utils.Coordinate(42, 1337));
 
         const json = Blockly.serialization.workspaceComments.save(comment, {
@@ -960,7 +994,7 @@ suite('JSO Serialization', function () {
 
     suite('Text', function () {
       test('the empty string is not saved', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setText('');
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -969,7 +1003,7 @@ suite('JSO Serialization', function () {
       });
 
       test('text is saved', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setText('test text');
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -979,7 +1013,7 @@ suite('JSO Serialization', function () {
     });
 
     test('size is saved', function () {
-      const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+      const comment = new Blockly.comments.WorkspaceComment(workspace);
       comment.setSize(new Blockly.utils.Size(42, 1337));
 
       const json = Blockly.serialization.workspaceComments.save(comment);
@@ -990,7 +1024,7 @@ suite('JSO Serialization', function () {
 
     suite('Collapsed', function () {
       test('collapsed is not saved if false', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setCollapsed(false);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -999,7 +1033,7 @@ suite('JSO Serialization', function () {
       });
 
       test('collapsed is saved if true', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setCollapsed(true);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1010,7 +1044,7 @@ suite('JSO Serialization', function () {
 
     suite('Editable', function () {
       test('editable is not saved if true', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setEditable(true);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1019,7 +1053,7 @@ suite('JSO Serialization', function () {
       });
 
       test('editable is saved if false', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setEditable(false);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1030,7 +1064,7 @@ suite('JSO Serialization', function () {
 
     suite('Movable', function () {
       test('movable is not saved if true', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setMovable(true);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1039,7 +1073,7 @@ suite('JSO Serialization', function () {
       });
 
       test('movable is saved if false', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setMovable(false);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1050,7 +1084,7 @@ suite('JSO Serialization', function () {
 
     suite('Deletable', function () {
       test('deletable is not saved if true', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setDeletable(true);
 
         const json = Blockly.serialization.workspaceComments.save(comment);
@@ -1059,7 +1093,7 @@ suite('JSO Serialization', function () {
       });
 
       test('deletable is saved if false', function () {
-        const comment = new Blockly.comments.WorkspaceComment(this.workspace);
+        const comment = new Blockly.comments.WorkspaceComment(workspace);
         comment.setDeletable(false);
 
         const json = Blockly.serialization.workspaceComments.save(comment);

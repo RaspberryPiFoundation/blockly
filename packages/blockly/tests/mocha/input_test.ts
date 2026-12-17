@@ -4,16 +4,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {createRenderedBlock} from './test_helpers/block_definitions.ts';
 import {
   DEFAULT_INJECT_OPTIONS,
   sharedTestSetup,
   sharedTestTeardown,
+  workspaceTeardown,
 } from './test_helpers/setup_teardown.js';
 
 suite('Inputs', function () {
-  setup(function () {
+  let workspace: Blockly.WorkspaceSvg;
+  let block: Blockly.BlockSvg;
+  let renderStub: sinon.SinonStub;
+  let dummy: Blockly.Input;
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
     Blockly.defineBlocksWithJsonArray([
       {
@@ -23,35 +31,37 @@ suite('Inputs', function () {
       },
     ]);
 
-    this.workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
-    this.block = Blockly.Xml.domToBlock(
+    workspace = Blockly.inject('blocklyDiv', DEFAULT_INJECT_OPTIONS);
+    const block_ = Blockly.Xml.domToBlock(
       Blockly.utils.xml.textToDom('<block type="empty_block"/>'),
-      this.workspace,
+      workspace,
     );
+    assert.instanceOf(block_, Blockly.BlockSvg);
+    block = block_;
 
-    this.renderStub = sinon.stub(this.block, 'queueRender');
+    renderStub = sinon.stub(block, 'queueRender');
 
-    this.dummy = this.block.appendDummyInput('DUMMY');
-    this.value = this.block.appendValueInput('VALUE');
-    this.statement = this.block.appendStatementInput('STATEMENT');
+    dummy = block.appendDummyInput('DUMMY');
+    block.appendValueInput('VALUE');
+    block.appendStatementInput('STATEMENT');
 
-    this.renderStub.resetHistory();
+    renderStub.resetHistory();
   });
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
   suite('Insert Field At', function () {
     suite('Index Bounds', function () {
       test('< 0', function () {
         const field = new Blockly.FieldLabel('field');
         assert.throws(function () {
-          this.dummy.insertFieldAt(-1, field);
+          dummy.insertFieldAt(-1, field);
         });
       });
       test('> length', function () {
         const field = new Blockly.FieldLabel('field');
         assert.throws(function () {
-          this.dummy.insertFieldAt(1, field);
+          dummy.insertFieldAt(1, field);
         });
       });
     });
@@ -59,66 +69,73 @@ suite('Inputs', function () {
       // We're mostly just testing that it doesn't throw errors.
       test('Field', function () {
         const field = new Blockly.FieldLabel('field');
-        this.dummy.insertFieldAt(0, field);
-        assert.equal(this.dummy.fieldRow[0], field);
+        dummy.insertFieldAt(0, field);
+        assert.equal(dummy.fieldRow[0], field);
       });
       test('String', function () {
-        this.dummy.insertFieldAt(0, 'field');
-        assert.instanceOf(this.dummy.fieldRow[0], Blockly.FieldLabel);
+        dummy.insertFieldAt(0, 'field');
+        assert.instanceOf(dummy.fieldRow[0], Blockly.FieldLabel);
       });
       test('String w/ field_label overwritten', function () {
         Blockly.fieldRegistry.unregister('field_label');
         Blockly.fieldRegistry.register('field_label', Blockly.FieldNumber);
 
-        this.dummy.insertFieldAt(0, '1');
-        assert.instanceOf(this.dummy.fieldRow[0], Blockly.FieldNumber);
+        dummy.insertFieldAt(0, '1');
+        assert.instanceOf(dummy.fieldRow[0], Blockly.FieldNumber);
 
         Blockly.fieldRegistry.unregister('field_label');
         Blockly.fieldRegistry.register('field_label', Blockly.FieldLabel);
       });
       test('Empty String', function () {
-        this.dummy.insertFieldAt(0, '');
-        assert.isEmpty(this.dummy.fieldRow);
+        dummy.insertFieldAt(0, '');
+        assert.isEmpty(dummy.fieldRow);
       });
       test('Empty String W/ Name', function () {
-        this.dummy.insertFieldAt(0, '', 'NAME');
-        assert.instanceOf(this.dummy.fieldRow[0], Blockly.FieldLabel);
+        dummy.insertFieldAt(0, '', 'NAME');
+        assert.instanceOf(dummy.fieldRow[0], Blockly.FieldLabel);
       });
       test('Null', function () {
-        this.dummy.insertFieldAt(0, null);
-        assert.isEmpty(this.dummy.fieldRow);
+        dummy.insertFieldAt(0, null as any);
+        assert.isEmpty(dummy.fieldRow);
       });
       test('Undefined', function () {
-        this.dummy.insertFieldAt(0, undefined);
-        assert.isEmpty(this.dummy.fieldRow);
+        dummy.insertFieldAt(0, undefined as any);
+        assert.isEmpty(dummy.fieldRow);
       });
     });
     suite('Prefixes and Suffixes', function () {
       test('Prefix', function () {
         const field = new Blockly.FieldLabel('field');
-        const prefix = new Blockly.FieldLabel('prefix');
-        field.prefixField = prefix;
+        field.prefixField = 'prefix';
 
-        this.dummy.appendField(field);
-        assert.deepEqual(this.dummy.fieldRow, [prefix, field]);
+        dummy.appendField(field);
+        assert.instanceOf(dummy.fieldRow[0], Blockly.FieldLabel);
+        assert.equal(dummy.fieldRow[0].getValue(), 'prefix');
+        assert.equal(dummy.fieldRow[1], field);
+        assert.equal(dummy.fieldRow.length, 2);
       });
       test('Suffix', function () {
         const field = new Blockly.FieldLabel('field');
-        const suffix = new Blockly.FieldLabel('suffix');
-        field.suffixField = suffix;
+        field.suffixField = 'suffix';
 
-        this.dummy.appendField(field);
-        assert.deepEqual(this.dummy.fieldRow, [field, suffix]);
+        dummy.appendField(field);
+        assert.instanceOf(dummy.fieldRow[1], Blockly.FieldLabel);
+        assert.equal(dummy.fieldRow[1].getValue(), 'suffix');
+        assert.equal(dummy.fieldRow[0], field);
+        assert.equal(dummy.fieldRow.length, 2);
       });
       test('Prefix and Suffix', function () {
         const field = new Blockly.FieldLabel('field');
-        const prefix = new Blockly.FieldLabel('prefix');
-        const suffix = new Blockly.FieldLabel('suffix');
-        field.prefixField = prefix;
-        field.suffixField = suffix;
+        field.prefixField = 'prefix';
+        field.suffixField = 'suffix';
 
-        this.dummy.appendField(field);
-        assert.deepEqual(this.dummy.fieldRow, [prefix, field, suffix]);
+        dummy.appendField(field);
+        assert.instanceOf(dummy.fieldRow[0], Blockly.FieldLabel);
+        assert.equal(dummy.fieldRow[0].getValue(), 'prefix');
+        assert.equal(dummy.fieldRow[1], field);
+        assert.instanceOf(dummy.fieldRow[2], Blockly.FieldLabel);
+        assert.equal(dummy.fieldRow[2].getValue(), 'suffix');
+        assert.equal(dummy.fieldRow.length, 3);
       });
       test('Dropdown - Prefix', function () {
         const field = new Blockly.FieldDropdown([
@@ -126,8 +143,8 @@ suite('Inputs', function () {
           ['prefix option2', 'OPTION2'],
         ]);
 
-        this.dummy.appendField(field);
-        assert.equal(this.dummy.fieldRow.length, 2);
+        dummy.appendField(field);
+        assert.equal(dummy.fieldRow.length, 2);
       });
       test('Dropdown - Suffix', function () {
         const field = new Blockly.FieldDropdown([
@@ -135,8 +152,8 @@ suite('Inputs', function () {
           ['option2 suffix', 'OPTION2'],
         ]);
 
-        this.dummy.appendField(field);
-        assert.equal(this.dummy.fieldRow.length, 2);
+        dummy.appendField(field);
+        assert.equal(dummy.fieldRow.length, 2);
       });
       test('Dropdown - Prefix and Suffix', function () {
         const field = new Blockly.FieldDropdown([
@@ -144,8 +161,8 @@ suite('Inputs', function () {
           ['prefix option2 suffix', 'OPTION2'],
         ]);
 
-        this.dummy.appendField(field);
-        assert.equal(this.dummy.fieldRow.length, 3);
+        dummy.appendField(field);
+        assert.equal(dummy.fieldRow.length, 3);
       });
     });
     suite('Field Initialization', function () {
@@ -154,143 +171,149 @@ suite('Inputs', function () {
         const setBlockSpy = sinon.spy(field, 'setSourceBlock');
         const initSpy = sinon.spy(field, 'init');
 
-        this.dummy.insertFieldAt(0, field);
+        dummy.insertFieldAt(0, field);
         sinon.assert.calledOnce(setBlockSpy);
-        assert.equal(setBlockSpy.getCall(0).args[0], this.block);
+        assert.equal(setBlockSpy.getCall(0).args[0], block);
         sinon.assert.calledOnce(initSpy);
-        sinon.assert.calledOnce(this.renderStub);
+        sinon.assert.calledOnce(renderStub);
 
         setBlockSpy.restore();
         initSpy.restore();
       });
-      test('Headless', function () {
+      test('Headless', function (this: Mocha.Context) {
+        const headlessWorkspace = new Blockly.Workspace();
+        const headlessBlock = headlessWorkspace.newBlock('empty_block');
+        headlessBlock.initModel();
+        const headlessDummy = headlessBlock.appendDummyInput('DUMMY');
         const field = new Blockly.FieldLabel('field');
         const setBlockSpy = sinon.spy(field, 'setSourceBlock');
         const initModelSpy = sinon.spy(field, 'initModel');
 
-        this.block.rendered = false;
-
-        this.dummy.insertFieldAt(0, field);
+        headlessDummy.insertFieldAt(0, field);
         sinon.assert.calledOnce(setBlockSpy);
-        assert.equal(setBlockSpy.getCall(0).args[0], this.block);
+        assert.equal(setBlockSpy.getCall(0).args[0], headlessBlock);
         sinon.assert.calledOnce(initModelSpy);
-        sinon.assert.notCalled(this.renderStub);
 
         setBlockSpy.restore();
         initModelSpy.restore();
+        workspaceTeardown.call(this, headlessWorkspace);
       });
     });
   });
   suite('Remove Field', function () {
     test('Field Not Found', function () {
       assert.throws(function () {
-        this.dummy.removeField('FIELD');
+        dummy.removeField('FIELD');
       });
     });
     test('Rendered', function () {
       const field = new Blockly.FieldLabel('field');
       const disposeSpy = sinon.spy(field, 'dispose');
-      this.dummy.appendField(field, 'FIELD');
+      dummy.appendField(field, 'FIELD');
 
-      this.renderStub.resetHistory();
+      renderStub.resetHistory();
 
-      this.dummy.removeField('FIELD');
+      dummy.removeField('FIELD');
       sinon.assert.calledOnce(disposeSpy);
-      sinon.assert.calledOnce(this.renderStub);
+      sinon.assert.calledOnce(renderStub);
     });
-    test('Headless', function () {
+    test('Headless', function (this: Mocha.Context) {
+      const headlessWorkspace = new Blockly.Workspace();
+      const headlessBlock = headlessWorkspace.newBlock('empty_block');
+      headlessBlock.initModel();
+      const headlessDummy = headlessBlock.appendDummyInput('DUMMY');
       const field = new Blockly.FieldLabel('field');
       const disposeSpy = sinon.spy(field, 'dispose');
-      this.dummy.appendField(field, 'FIELD');
+      headlessDummy.appendField(field, 'FIELD');
 
-      this.renderStub.resetHistory();
-
-      this.block.rendered = false;
-
-      this.dummy.removeField('FIELD');
+      headlessDummy.removeField('FIELD');
       sinon.assert.calledOnce(disposeSpy);
-      sinon.assert.notCalled(this.renderStub);
+      workspaceTeardown.call(this, headlessWorkspace);
     });
   });
   suite('Field Ordering/Manipulation', function () {
+    let a: Blockly.FieldLabel;
+    let b: Blockly.FieldLabel;
+    let c: Blockly.FieldLabel;
+
     setup(function () {
-      this.a = new Blockly.FieldLabel('a');
-      this.b = new Blockly.FieldLabel('b');
-      this.c = new Blockly.FieldLabel('c');
+      a = new Blockly.FieldLabel('a');
+      b = new Blockly.FieldLabel('b');
+      c = new Blockly.FieldLabel('c');
     });
     test('Append A, B, C', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [a, b, c]);
     });
     test('Append B, C; Insert A at Start', function () {
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
-      this.dummy.insertFieldAt(0, this.a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
+      dummy.insertFieldAt(0, a, 'A');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [a, b, c]);
     });
     test('Append A, C; Insert B Between', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.c, 'C');
-      this.dummy.insertFieldAt(1, this.b, 'B');
+      dummy.appendField(a, 'A');
+      dummy.appendField(c, 'C');
+      dummy.insertFieldAt(1, b, 'B');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [a, b, c]);
     });
     test('Append A, B; Insert C at End', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.insertFieldAt(2, this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.insertFieldAt(2, c, 'C');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [a, b, c]);
     });
     test('Append A, B, C; Remove A, B, C', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
 
-      this.dummy.removeField('A');
-      this.dummy.removeField('B');
-      this.dummy.removeField('C');
+      dummy.removeField('A');
+      dummy.removeField('B');
+      dummy.removeField('C');
 
-      assert.isEmpty(this.dummy.fieldRow);
+      assert.isEmpty(dummy.fieldRow);
     });
     test('Append A, B, C; Remove A', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
 
-      this.dummy.removeField('A');
+      dummy.removeField('A');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [b, c]);
     });
     test('Append A, B, C; Remove B', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
 
-      this.dummy.removeField('B');
+      dummy.removeField('B');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.c]);
+      assert.deepEqual(dummy.fieldRow, [a, c]);
     });
     test('Append A, B, C; Remove C', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.appendField(c, 'C');
 
-      this.dummy.removeField('C');
+      dummy.removeField('C');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.a, this.b]);
+      assert.deepEqual(dummy.fieldRow, [a, b]);
     });
     test('Append A, B; Remove A; Append C', function () {
-      this.dummy.appendField(this.a, 'A');
-      this.dummy.appendField(this.b, 'B');
-      this.dummy.removeField('A');
-      this.dummy.appendField(this.c, 'C');
+      dummy.appendField(a, 'A');
+      dummy.appendField(b, 'B');
+      dummy.removeField('A');
+      dummy.appendField(c, 'C');
 
-      assert.deepEqual(this.dummy.fieldRow, [this.b, this.c]);
+      assert.deepEqual(dummy.fieldRow, [b, c]);
     });
   });
   suite('ARIA', function () {
@@ -313,12 +336,12 @@ suite('Inputs', function () {
     test.skip('Set input ARIA Label Provider', function () {
       const customLabel = 'custom ARIA label';
       // Using a text input as it will return a default ARIA label
-      this.block
+      block
         .appendValueInput('NAME')
         .appendField(new Blockly.FieldTextInput('text'), 'NAME')
-        .setAriaLabelProvider((input) => customLabel);
+        .setAriaLabelProvider(() => customLabel);
 
-      const label = this.block.getAriaLabel();
+      const label = block.getAriaLabel(Blockly.utils.aria.Verbosity.STANDARD);
 
       assert.include(label, customLabel);
       assert.notInclude(label, 'text');
@@ -344,14 +367,14 @@ suite('Inputs', function () {
         },
       ]);
 
-      this.block = this.workspace.newBlock('input_aria_block');
-      const label = this.block.getAriaLabel();
+      block = workspace.newBlock('input_aria_block');
+      const label = block.getAriaLabel(Blockly.utils.aria.Verbosity.STANDARD);
 
       assert.include(label, customLabel);
     });
     test('Set input ARIA Label Provider to null', function () {
-      const blockA = createRenderedBlock(this.workspace, 'row_block');
-      const blockB = createRenderedBlock(this.workspace, 'row_block');
+      const blockA = createRenderedBlock(workspace, 'row_block');
+      const blockB = createRenderedBlock(workspace, 'row_block');
 
       blockA
         .appendValueInput('NAME')
@@ -361,20 +384,20 @@ suite('Inputs', function () {
         .appendValueInput('NAME')
         .appendField(new Blockly.FieldTextInput('text'), 'NAME');
 
-      const labelA = blockA.getAriaLabel();
-      const labelB = blockB.getAriaLabel();
+      const labelA = blockA.getAriaLabel(Blockly.utils.aria.Verbosity.STANDARD);
+      const labelB = blockB.getAriaLabel(Blockly.utils.aria.Verbosity.STANDARD);
 
       // The label should be the same between a block created with a null
       // AriaLabelProvider and without setting the provider (the default label)
       assert.equal(labelA, labelB);
     });
     test('Labels for fields are comma separated', function () {
-      this.block
+      block
         .appendDummyInput()
         .appendField('first')
         .appendField(new Blockly.FieldNumber(0));
 
-      const label = this.block.getAriaLabel();
+      const label = block.getAriaLabel(Blockly.utils.aria.Verbosity.STANDARD);
 
       assert.include(label, 'first, 0');
     });
@@ -382,23 +405,19 @@ suite('Inputs', function () {
       'Adjacent labels for FieldLabels are combined into one field',
       function () {
         test('Value inputs are not combined', function () {
-          this.block.appendDummyInput().appendField('first');
-          this.block.appendValueInput('number').appendField('second');
-          this.block
-            .appendDummyInput()
-            .appendField('third')
-            .appendField('fourth');
+          block.appendDummyInput().appendField('first');
+          block.appendValueInput('number').appendField('second');
+          block.appendDummyInput().appendField('third').appendField('fourth');
 
-          const label = this.block.getAriaLabel();
+          const label = block.getAriaLabel(
+            Blockly.utils.aria.Verbosity.STANDARD,
+          );
 
           assert.include(label, 'first second,');
           assert.include(label, 'third fourth');
         });
         test('Statement inputs are not combined', function () {
-          const statementBlock = createRenderedBlock(
-            this.workspace,
-            'empty_block',
-          );
+          const statementBlock = createRenderedBlock(workspace, 'empty_block');
           statementBlock.appendDummyInput().appendField('first');
           statementBlock
             .appendStatementInput('statement')
@@ -410,44 +429,43 @@ suite('Inputs', function () {
           statementBlock.setPreviousStatement(true);
           statementBlock.setNextStatement(true);
 
-          const label = statementBlock.getAriaLabel();
+          const label = statementBlock.getAriaLabel(
+            Blockly.utils.aria.Verbosity.STANDARD,
+          );
 
           assert.include(label, 'first, second, third fourth');
         });
         test('Dummy inputs on the same row are combined', function () {
-          this.block.appendDummyInput().appendField('first');
-          this.block.appendDummyInput().appendField('second');
-          this.block
-            .appendDummyInput()
-            .appendField('third')
-            .appendField('fourth');
-          this.block.setInputsInline(true);
+          block.appendDummyInput().appendField('first');
+          block.appendDummyInput().appendField('second');
+          block.appendDummyInput().appendField('third').appendField('fourth');
+          block.setInputsInline(true);
 
-          const label = this.block.getAriaLabel();
+          const label = block.getAriaLabel(
+            Blockly.utils.aria.Verbosity.STANDARD,
+          );
 
           assert.include(label, 'first second third fourth');
         });
         test('Dummy inputs on different rows are not combined', function () {
-          this.block.appendDummyInput().appendField('first');
-          this.block.appendDummyInput().appendField('second');
-          this.block
-            .appendDummyInput()
-            .appendField('third')
-            .appendField('fourth');
+          block.appendDummyInput().appendField('first');
+          block.appendDummyInput().appendField('second');
+          block.appendDummyInput().appendField('third').appendField('fourth');
 
-          const label = this.block.getAriaLabel();
+          const label = block.getAriaLabel(
+            Blockly.utils.aria.Verbosity.STANDARD,
+          );
 
           assert.include(label, 'first, second, third fourth');
         });
         test('End row inputs are not combined', function () {
-          this.block.appendDummyInput().appendField('first');
-          this.block.appendEndRowInput('endRowInput').appendField('second');
-          this.block
-            .appendDummyInput()
-            .appendField('third')
-            .appendField('fourth');
+          block.appendDummyInput().appendField('first');
+          block.appendEndRowInput('endRowInput').appendField('second');
+          block.appendDummyInput().appendField('third').appendField('fourth');
 
-          const label = this.block.getAriaLabel();
+          const label = block.getAriaLabel(
+            Blockly.utils.aria.Verbosity.STANDARD,
+          );
 
           assert.include(label, 'first second, third fourth');
         });

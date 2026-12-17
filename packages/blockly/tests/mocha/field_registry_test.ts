@@ -6,26 +6,31 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
 
 suite('Field Registry', function () {
-  class CustomFieldType extends Blockly.Field {
-    constructor(value) {
+  interface FromJsonOptions extends Blockly.FieldConfig {
+    value: string;
+  }
+
+  class CustomFieldType extends Blockly.Field<string> {
+    constructor(value: string) {
       super(value);
     }
 
-    static fromJson(options) {
+    static fromJson(options: FromJsonOptions) {
       return new CustomFieldType(options['value']);
     }
   }
 
-  setup(function () {
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
   });
-  teardown(function () {
+  teardown(function (this: Mocha.Context) {
     sharedTestTeardown.call(this);
     if (
       Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_custom_test')
@@ -43,18 +48,24 @@ suite('Field Registry', function () {
     });
     test('fromJson as Key', function () {
       assert.throws(function () {
-        Blockly.fieldRegistry.register(CustomFieldType.fromJson, '');
+        Blockly.fieldRegistry.register(
+          CustomFieldType.fromJson as any,
+          CustomFieldType,
+        );
       }, 'Invalid name');
     });
     test('No fromJson', function () {
       class IncorrectField {}
       assert.throws(function () {
-        Blockly.fieldRegistry.register('field_custom_test', IncorrectField);
+        Blockly.fieldRegistry.register(
+          'field_custom_test',
+          IncorrectField as any,
+        );
       }, 'must have a fromJson function');
     });
     test('fromJson not a function', function () {
       const fromJson = CustomFieldType.fromJson;
-      CustomFieldType.fromJson = true;
+      CustomFieldType.fromJson = true as any;
       assert.throws(function () {
         Blockly.fieldRegistry.register('field_custom_test', CustomFieldType);
       }, 'must have a fromJson function');

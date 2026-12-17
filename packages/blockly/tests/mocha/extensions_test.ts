@@ -4,29 +4,34 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import sinon from 'sinon';
 import {
   sharedTestSetup,
   sharedTestTeardown,
 } from './test_helpers/setup_teardown.js';
 
 suite('Extensions', function () {
-  setup(function () {
+  let workspace: Blockly.Workspace;
+  const extensionsCleanup: string[] = [];
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
-    this.workspace = new Blockly.Workspace();
-    this.extensionsCleanup_ = [];
+    workspace = new Blockly.Workspace();
+    extensionsCleanup.length = 0;
   });
-  teardown(function () {
-    sharedTestTeardown.call(this);
-    for (let i = 0; i < this.extensionsCleanup_.length; i++) {
-      const extension = this.extensionsCleanup_[i];
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
+    for (let i = 0; i < extensionsCleanup.length; i++) {
+      const extension = extensionsCleanup[i];
       Blockly.Extensions.unregister(extension);
     }
   });
 
   test('Definition before and after block type', function () {
-    this.extensionsCleanup_.push('extensions_test_before');
-    this.extensionsCleanup_.push('extensions_test_after');
+    extensionsCleanup.push('extensions_test_before');
+    extensionsCleanup.push('extensions_test_after');
 
     assert.isFalse(Blockly.Extensions.isRegistered('extensions_test_before'));
     const beforeCallback = sinon.spy();
@@ -51,7 +56,7 @@ suite('Extensions', function () {
     sinon.assert.notCalled(beforeCallback);
     sinon.assert.notCalled(afterCallback);
 
-    const block = new Blockly.Block(this.workspace, 'extension_test_block');
+    const block = new Blockly.Block(workspace, 'extension_test_block');
 
     sinon.assert.calledOnce(beforeCallback);
     sinon.assert.calledOnce(afterCallback);
@@ -84,21 +89,25 @@ suite('Extensions', function () {
     ]);
 
     const block = new Blockly.Block(
-      this.workspace,
+      workspace,
       'test_parent_tooltip_when_inline',
     );
 
     // Tooltip is dynamic after extension initialization.
     assert.typeOf(block.tooltip, 'function');
+    if (typeof block.tooltip !== 'function') {
+      assert.fail();
+    }
     assert.equal(block.tooltip(), defaultTooltip);
 
     // Tooltip is normal before connected to parent.
-    const parent = new Blockly.Block(this.workspace, 'test_parent');
+    const parent = new Blockly.Block(workspace, 'test_parent');
     assert.equal(parent.tooltip, parentTooltip);
     assert.notExists(parent.inputsInline);
 
     // Tooltip is normal when parent is not inline.
-    parent.getInput('INPUT').connection.connect(block.outputConnection);
+    assert.exists(block.outputConnection);
+    parent.getInput('INPUT')?.connection?.connect(block.outputConnection);
     assert.equal(block.getParent(), parent);
     assert.equal(block.tooltip(), defaultTooltip);
 
@@ -107,14 +116,14 @@ suite('Extensions', function () {
     assert.equal(block.tooltip(), parentTooltip);
 
     // Tooltip revert when disconnected.
-    parent.getInput('INPUT').connection.disconnect();
+    parent.getInput('INPUT')?.connection?.disconnect();
     assert.notExists(block.getParent());
     assert.equal(block.tooltip(), defaultTooltip);
   });
 
   suite('Mixin', function () {
     test('Basic', function () {
-      this.extensionsCleanup_.push('mixin_test');
+      extensionsCleanup.push('mixin_test');
 
       const testMixin = {
         field: 'FIELD',
@@ -137,7 +146,11 @@ suite('Extensions', function () {
         },
       ]);
 
-      const block = new Blockly.Block(this.workspace, 'test_block_mixin');
+      const block = new Blockly.Block(workspace, 'test_block_mixin');
+
+      if (!('field' in block && 'method' in block)) {
+        assert.fail();
+      }
 
       assert.equal(testMixin.field, block.field);
       assert.equal(testMixin.method, block.method);
@@ -145,7 +158,7 @@ suite('Extensions', function () {
 
     suite('Mutator', function () {
       test('Basic', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
 
         Blockly.defineBlocksWithJsonArray([
           {
@@ -158,34 +171,41 @@ suite('Extensions', function () {
         // Events code calls mutationToDom and expects it to give back a meaningful
         // value.
         Blockly.Events.disable();
+        let dtmCalled = false;
+        let composeCalled = false;
         Blockly.Extensions.registerMutator('mutator_test', {
           domToMutation: function () {
-            return 'domToMutationFn';
+            dtmCalled = true;
           },
           mutationToDom: function () {
-            return 'mutationToDomFn';
+            const element = document.createElement('div');
+            element.append('mutationToDomFn');
+            return element;
           },
           compose: function () {
-            return 'composeFn';
+            composeCalled = true;
           },
           decompose: function () {
-            return 'decomposeFn';
+            return this;
           },
         });
 
-        const block = new Blockly.Block(this.workspace, 'mutator_test_block');
+        const block = new Blockly.Block(workspace, 'mutator_test_block');
 
         // Make sure all of the functions were installed correctly.
-        assert.equal(block.domToMutation(), 'domToMutationFn');
-        assert.equal(block.mutationToDom(), 'mutationToDomFn');
-        assert.equal(block.compose(), 'composeFn');
-        assert.equal(block.decompose(), 'decomposeFn');
-        this.workspace.clear();
+        const element = document.createElement('div');
+        block.domToMutation?.(element);
+        assert.isTrue(dtmCalled, 'domToMutationFn');
+        assert.equal(block.mutationToDom?.().textContent, 'mutationToDomFn');
+        block.compose?.(block);
+        assert.isTrue(composeCalled, 'composeFn');
+        assert.equal(block.decompose?.(workspace), block);
+        workspace.clear();
         Blockly.Events.enable();
       });
 
       test('With helper function', function () {
-        this.extensionsCleanup_.push('extensions_test');
+        extensionsCleanup.push('extensions_test');
 
         Blockly.defineBlocksWithJsonArray([
           {
@@ -213,15 +233,15 @@ suite('Extensions', function () {
           helperFunctionSpy,
         );
 
-        const _ = new Blockly.Block(this.workspace, 'mutator_test_block');
+        const _ = new Blockly.Block(workspace, 'mutator_test_block');
 
         sinon.assert.calledOnce(helperFunctionSpy);
-        this.workspace.clear();
+        workspace.clear();
         Blockly.Events.enable();
       });
 
       test('No dialog', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
 
         Blockly.defineBlocksWithJsonArray([
           {
@@ -235,23 +255,28 @@ suite('Extensions', function () {
         // meaningful value.
         Blockly.Events.disable();
         assert.isFalse(Blockly.Extensions.isRegistered('mutator_test'));
+        let dtmCalled = false;
         Blockly.Extensions.registerMutator('mutator_test', {
           domToMutation: function () {
-            return 'domToMutationFn';
+            dtmCalled = true;
           },
           mutationToDom: function () {
-            return 'mutationToDomFn';
+            const element = document.createElement('div');
+            element.append('mutationToDomFn');
+            return element;
           },
         });
 
-        const block = new Blockly.Block(this.workspace, 'mutator_test_block');
+        const block = new Blockly.Block(workspace, 'mutator_test_block');
 
+        const element = document.createElement('div');
         // Make sure all of the functions were installed correctly.
-        assert.equal(block.domToMutation(), 'domToMutationFn');
-        assert.equal(block.mutationToDom(), 'mutationToDomFn');
+        block.domToMutation?.(element);
+        assert.isTrue(dtmCalled);
+        assert.equal(block.mutationToDom?.()?.textContent, 'mutationToDomFn');
         assert.isUndefined(block['compose']);
         assert.isUndefined(block['decompose']);
-        this.workspace.clear();
+        workspace.clear();
         Blockly.Events.enable();
       });
     });
@@ -268,14 +293,14 @@ suite('Extensions', function () {
       ]);
 
       assert.isFalse(Blockly.Extensions.isRegistered('missing_extension'));
-      const workspace = this.workspace;
+
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'missing_extension_block');
       });
     });
 
     test('Mixin overwrites local value', function () {
-      this.extensionsCleanup_.push('mixin_bad_inputList');
+      extensionsCleanup.push('mixin_bad_inputList');
 
       const TEST_MIXIN_BAD_INPUTLIST = {
         inputList: 'bad inputList', // Defined in constructor
@@ -297,14 +322,13 @@ suite('Extensions', function () {
         },
       ]);
 
-      const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'test_block_bad_inputList');
       }, /inputList/);
     });
 
     test('Mixin overwrites prototype', function () {
-      this.extensionsCleanup_.push('mixin_bad_colour_');
+      extensionsCleanup.push('mixin_bad_colour_');
 
       const TEST_MIXIN_BAD_COLOUR = {
         colour_: 'bad colour_', // Defined on prototype
@@ -326,14 +350,13 @@ suite('Extensions', function () {
         },
       ]);
 
-      const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'test_block_bad_colour');
       }, /colour_/);
     });
 
     test('Use mutator as extension', function () {
-      this.extensionsCleanup_.push('mutator_test');
+      extensionsCleanup.push('mutator_test');
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -356,18 +379,17 @@ suite('Extensions', function () {
         },
       });
 
-      const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
       assert.isTrue(Blockly.Extensions.isRegistered('mutator_test'));
-      this.workspace.clear();
+      workspace.clear();
       Blockly.Events.enable();
     });
 
     test('Use mutator mixin as extension', function () {
-      this.extensionsCleanup_.push('mutator_test');
+      extensionsCleanup.push('mutator_test');
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -390,18 +412,17 @@ suite('Extensions', function () {
         },
       });
 
-      const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
       assert.isTrue(Blockly.Extensions.isRegistered('mutator_test'));
-      this.workspace.clear();
+      workspace.clear();
       Blockly.Events.enable();
     });
 
     test('Use extension as mutator', function () {
-      this.extensionsCleanup_.push('extensions_test');
+      extensionsCleanup.push('extensions_test');
 
       Blockly.defineBlocksWithJsonArray([
         {
@@ -419,49 +440,51 @@ suite('Extensions', function () {
         return 'extensions_test_fn';
       });
 
-      const workspace = this.workspace;
       assert.throws(function () {
         const _ = new Blockly.Block(workspace, 'mutator_test_block');
       });
       // Should have failed on apply, not on register.
       assert.isTrue(Blockly.Extensions.isRegistered('extensions_test'));
-      this.workspace.clear();
+      workspace.clear();
       Blockly.Events.enable();
     });
 
     suite('register', function () {
       test('Just a string', function () {
-        this.extensionsCleanup_.push('extension_just_a_string');
+        extensionsCleanup.push('extension_just_a_string');
         assert.isFalse(
           Blockly.Extensions.isRegistered('extension_just_a_string'),
         );
         assert.throws(function () {
-          Blockly.Extensions.register('extension_just_a_string', null);
+          Blockly.Extensions.register('extension_just_a_string', null as any);
         });
       });
 
       test('Null', function () {
-        this.extensionsCleanup_.push('extension_is_null');
+        extensionsCleanup.push('extension_is_null');
         assert.isFalse(Blockly.Extensions.isRegistered('extension_is_null'));
         assert.throws(function () {
-          Blockly.Extensions.register('extension_is_null', null);
+          Blockly.Extensions.register('extension_is_null', null as any);
         });
       });
 
       test('Undefined', function () {
-        this.extensionsCleanup_.push('extension_is_undefined');
+        extensionsCleanup.push('extension_is_undefined');
         assert.isFalse(
           Blockly.Extensions.isRegistered('extension_is_undefined'),
         );
         assert.throws(function () {
-          Blockly.Extensions.register('extension_is_undefined', undefined);
+          Blockly.Extensions.register(
+            'extension_is_undefined',
+            undefined as any,
+          );
         });
       });
     });
 
     suite('registerMutator', function () {
       test('No domToMutation', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             mutationToDom: function () {
@@ -478,7 +501,7 @@ suite('Extensions', function () {
       });
 
       test('No mutationToDom', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             domToMutation: function () {
@@ -495,7 +518,7 @@ suite('Extensions', function () {
       });
 
       test('No saveExtraState', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             loadExtraState: function () {
@@ -512,7 +535,7 @@ suite('Extensions', function () {
       });
 
       test('No loadExtraState', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             saveExtraState: function () {
@@ -529,7 +552,7 @@ suite('Extensions', function () {
       });
 
       test('No serialization hooks', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             compose: function () {
@@ -543,7 +566,7 @@ suite('Extensions', function () {
       });
 
       test('Has decompose but no compose', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             domToMutation: function () {
@@ -560,7 +583,7 @@ suite('Extensions', function () {
       });
 
       test('Has compose but no decompose', function () {
-        this.extensionsCleanup_.push('mutator_test');
+        extensionsCleanup.push('mutator_test');
         assert.throws(function () {
           Blockly.Extensions.registerMutator('mutator_test', {
             domToMutation: function () {

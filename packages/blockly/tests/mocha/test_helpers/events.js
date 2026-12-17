@@ -19,15 +19,22 @@ export function createChangeListenerSpy(workspace) {
 }
 
 /**
+ * @extends {Blockly.Events.Abstract}
+ */
+class MockEvent extends Blockly.Events.Abstract {
+  constructor(workspace) {
+    super();
+    this.workspaceId = workspace.id;
+  }
+}
+
+/**
  * Creates a mock event for testing if arbitrary events get fired/received.
  * @param {!Blockly.Workspace} workspace The workspace to create the mock in.
- * @return {!Object} A mock event that can be fired via Blockly.Events.fire
+ * @return {!Blockly.Events.Abstract} A mock event that can be fired via Blockly.Events.fire
  */
 export function createMockEvent(workspace) {
-  return {
-    isNull: () => false,
-    workspaceId: workspace.id,
-  };
+  return new MockEvent(workspace);
 }
 
 /**

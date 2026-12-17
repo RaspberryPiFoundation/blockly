@@ -4,8 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {callbackFactory} from '#core/contextmenu.js';
-import * as xmlUtils from '#core/utils/xml.js';
+import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
 import {
   defineRowBlock,
@@ -18,63 +17,82 @@ import {
 } from './test_helpers/setup_teardown.js';
 
 suite('Context Menu', function () {
-  setup(function () {
+  let workspace: Blockly.WorkspaceSvg;
+
+  setup(function (this: Mocha.Context) {
     sharedTestSetup.call(this);
 
     // Creates a WorkspaceSVG
     const toolbox = document.getElementById('toolbox-categories');
-    this.workspace = Blockly.inject('blocklyDiv', {
+    assert.exists(toolbox);
+    workspace = Blockly.inject('blocklyDiv', {
       ...DEFAULT_INJECT_OPTIONS,
       toolbox: toolbox,
     });
   });
 
-  teardown(function () {
-    sharedTestTeardown.call(this);
+  teardown(function (this: Mocha.Context) {
+    sharedTestTeardown.call(this, workspace);
   });
 
   suite('Callback Factory', function () {
+    let forLoopBlock: Blockly.BlockSvg;
     setup(function () {
-      this.forLoopBlock = this.workspace.newBlock('controls_for');
+      forLoopBlock = workspace.newBlock('controls_for');
     });
 
     test('callback with xml state creates block', function () {
-      const variable = this.forLoopBlock.getField('VAR').getVariable();
+      const forVarField = forLoopBlock.getField('VAR');
+      assert.instanceOf(forVarField, Blockly.FieldVariable);
+      const variable = forVarField.getVariable();
+      assert.exists(variable);
       const xmlField = document.createElement('field');
       xmlField.setAttribute('name', 'VAR');
       xmlField.setAttribute('id', variable.getId());
       xmlField.setAttribute('variabletype', variable.getType());
       xmlField.textContent = variable.getName();
 
-      const xmlBlock = xmlUtils.createElement('block');
+      const xmlBlock = Blockly.utils.xml.createElement('block');
       xmlBlock.setAttribute('type', 'variables_get');
       xmlBlock.appendChild(xmlField);
 
-      const callback = callbackFactory(this.forLoopBlock, xmlBlock);
+      const callback = Blockly.ContextMenu.callbackFactory(
+        forLoopBlock,
+        xmlBlock,
+      );
       const getVarBlock = callback();
 
       assert.equal(getVarBlock.type, 'variables_get');
-      assert.equal(getVarBlock.workspace, this.forLoopBlock.workspace);
+      assert.equal(getVarBlock.workspace, forLoopBlock.workspace);
+      const getVarField = getVarBlock.getField('VAR');
+      assert.instanceOf(getVarField, Blockly.FieldVariable);
       assert.equal(
-        getVarBlock.getField('VAR').getVariable().getId(),
-        this.forLoopBlock.getField('VAR').getVariable().getId(),
+        getVarField.getVariable()?.getId(),
+        forVarField.getVariable()?.getId(),
       );
     });
 
     test('callback with json state creates block', function () {
       const jsonState = {
         type: 'variables_get',
-        fields: {VAR: this.forLoopBlock.getField('VAR').saveState(true)},
+        fields: {VAR: forLoopBlock.getField('VAR')?.saveState(true)},
       };
 
-      const callback = callbackFactory(this.forLoopBlock, jsonState);
+      const callback = Blockly.ContextMenu.callbackFactory(
+        forLoopBlock,
+        jsonState,
+      );
       const getVarBlock = callback();
 
       assert.equal(getVarBlock.type, 'variables_get');
-      assert.equal(getVarBlock.workspace, this.forLoopBlock.workspace);
+      assert.equal(getVarBlock.workspace, forLoopBlock.workspace);
+      const getVarField = getVarBlock.getField('VAR');
+      assert.instanceOf(getVarField, Blockly.FieldVariable);
+      const forVarField = forLoopBlock.getField('VAR');
+      assert.instanceOf(forVarField, Blockly.FieldVariable);
       assert.equal(
-        getVarBlock.getField('VAR').getVariable().getId(),
-        this.forLoopBlock.getField('VAR').getVariable().getId(),
+        getVarField.getVariable()?.getId(),
+        forVarField.getVariable()?.getId(),
       );
     });
   });
@@ -89,11 +107,11 @@ suite('Context Menu', function () {
       const menuOptions = [
         {text: 'Test option', enabled: true, callback: function () {}},
       ];
-      Blockly.ContextMenu.show(e, menuOptions, false, this.workspace);
+      Blockly.ContextMenu.show(e, menuOptions, false, workspace);
 
       const menu = Blockly.ContextMenu.getMenu();
       assert.instanceOf(menu, Blockly.Menu, 'getMenu() should return a Menu');
-      assert.include(menu.getElement().textContent, 'Test option');
+      assert.include(menu.getElement()?.textContent, 'Test option');
 
       Blockly.ContextMenu.hide();
       assert.isNull(Blockly.ContextMenu.getMenu());
@@ -101,12 +119,12 @@ suite('Context Menu', function () {
   });
 
   suite('Block showContextMenu', function () {
+    const pointerEvent = new PointerEvent('pointerdown');
     setup(function () {
       defineRowBlock();
       defineStackBlock();
       Blockly.ContextMenuRegistry.registry.reset();
       Blockly.ContextMenuItems.registerDefaultOptions();
-      this.pointerEvent = new PointerEvent('pointerdown');
     });
 
     teardown(function () {
@@ -117,9 +135,10 @@ suite('Context Menu', function () {
 
     /**
      * Initializes and renders the given blocks.
-     * @param {...Blockly.BlockSvg} blocks The blocks to initialize.
+     *
+     * @param blocks The blocks to initialize.
      */
-    function initAndRender(...blocks) {
+    function initAndRender(...blocks: Blockly.BlockSvg[]) {
       for (const block of blocks) {
         block.initSvg();
         block.render();
@@ -128,9 +147,10 @@ suite('Context Menu', function () {
 
     /**
      * Asserts that the given block's context menu is shown and it has focus.
-     * @param {!Blockly.BlockSvg} block The block that should own the menu.
+     *
+     * @param block The block that should own the menu.
      */
-    function assertBlockContextMenu(block) {
+    function assertBlockContextMenu(block: Blockly.BlockSvg) {
       assert.strictEqual(Blockly.getFocusManager().getFocusedNode(), block);
       assert.instanceOf(
         Blockly.ContextMenu.getMenu(),
@@ -141,44 +161,47 @@ suite('Context Menu', function () {
     }
 
     test('value shadow forwards context menu to parent and focuses parent', function () {
-      const parent = this.workspace.newBlock('row_block');
-      parent.getInput('INPUT').connection.setShadowState({type: 'row_block'});
-      const shadow = parent.getInput('INPUT').connection.targetBlock();
+      const parent = workspace.newBlock('row_block');
+      parent.getInput('INPUT')?.connection?.setShadowState({type: 'row_block'});
+      const shadow = parent.getInput('INPUT')?.connection?.targetBlock();
+      assert.instanceOf(shadow, Blockly.BlockSvg);
       assert.isTrue(shadow.isShadow());
       initAndRender(parent, shadow);
 
       Blockly.getFocusManager().focusNode(shadow);
-      shadow.showContextMenu(this.pointerEvent);
+      shadow.showContextMenu(pointerEvent);
 
       assertBlockContextMenu(parent);
     });
 
     test('nested shadows forward to the first non-shadow ancestor', function () {
-      const parent = this.workspace.newBlock('row_block');
-      parent.getInput('INPUT').connection.setShadowState({type: 'row_block'});
-      const middleShadow = parent.getInput('INPUT').connection.targetBlock();
+      const parent = workspace.newBlock('row_block');
+      parent.getInput('INPUT')?.connection?.setShadowState({type: 'row_block'});
+      const middleShadow = parent.getInput('INPUT')?.connection?.targetBlock();
+      assert.instanceOf(middleShadow, Blockly.BlockSvg);
       middleShadow
         .getInput('INPUT')
-        .connection.setShadowState({type: 'row_block'});
+        ?.connection?.setShadowState({type: 'row_block'});
       const childShadow = middleShadow
         .getInput('INPUT')
-        .connection.targetBlock();
+        ?.connection?.targetBlock();
+      assert.instanceOf(childShadow, Blockly.BlockSvg);
       assert.isTrue(middleShadow.isShadow());
       assert.isTrue(childShadow.isShadow());
       initAndRender(parent, middleShadow, childShadow);
 
       Blockly.getFocusManager().focusNode(childShadow);
-      childShadow.showContextMenu(this.pointerEvent);
+      childShadow.showContextMenu(pointerEvent);
 
       assertBlockContextMenu(parent);
     });
 
     test('non-shadow block shows its own context menu', function () {
-      const block = this.workspace.newBlock('stack_block');
+      const block = workspace.newBlock('stack_block');
       initAndRender(block);
       Blockly.getFocusManager().focusNode(block);
 
-      block.showContextMenu(this.pointerEvent);
+      block.showContextMenu(pointerEvent);
 
       assertBlockContextMenu(block);
     });
