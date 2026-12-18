@@ -105,6 +105,8 @@ export function createPlugin(pluginName, options) {
       'predeploy': 'blockly-scripts predeploy',
       'start': 'blockly-scripts start',
       'test': 'blockly-scripts test',
+      'test-browser': 'blockly-scripts test-browser',
+      'test-mocha-interactive': 'blockly-scripts test-mocha-interactive',
     },
     main: './dist/cjs/index.js',
     module: './dist/esm/index.js',

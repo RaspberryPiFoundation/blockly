@@ -66,6 +66,7 @@
       "cache": true
     },
     "test-browser": {
+      "dependsOn": ["^build"],
       "cache": true
     },
     "test-mocha-node": {

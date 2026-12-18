@@ -45,6 +45,7 @@
   },
   "scripts": {
     "test": "npx nx run-many -t test",
+    "test-browser": "npx nx run-many -t test-browser",
     "lint": "npm run lint --ws --if-present",
     "lint-fix": "npm run lint-fix --ws --if-present",
     "build": "npx nx run-many -t build --exclude=blockly-docs",
