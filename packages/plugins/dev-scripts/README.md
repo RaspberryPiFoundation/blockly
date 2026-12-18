@@ -37,7 +37,7 @@ which the node tests cannot cover.
 When writing WebdriverIO tests, there are some helper functions available which
 can be imported from `@blockly/dev-scripts`:
 
- - getBlockElementById
- - getFieldValueOfBlock
- - getFieldElement
- - waitForFocusWithin
+- getBlockElementById
+- getFieldValueOfBlock
+- getFieldElement
+- waitForFocusWithin
