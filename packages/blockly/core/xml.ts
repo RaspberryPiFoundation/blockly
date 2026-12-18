@@ -281,8 +281,8 @@ export function blockToDom(
   ) {
     element.setAttribute('inline', String(block.inputsInline));
   }
-  if (block.isCollapsed()) {
-    element.setAttribute('collapsed', 'true');
+  if (block.isCollapsed() !== block.collapsedDefault) {
+    element.setAttribute('collapsed', String(block.isCollapsed()));
   }
   if (!block.isEnabled()) {
     // Set the value of the attribute to a comma-separated list of reasons.
@@ -293,14 +293,14 @@ export function blockToDom(
       Array.from(block.getDisabledReasons()).map(encodeURIComponent).join(','),
     );
   }
-  if (!block.isOwnDeletable()) {
-    element.setAttribute('deletable', 'false');
+  if (block.isOwnDeletable() !== block.deletableDefault) {
+    element.setAttribute('deletable', String(block.isOwnDeletable()));
   }
-  if (!block.isOwnMovable()) {
-    element.setAttribute('movable', 'false');
+  if (block.isOwnMovable() !== block.movableDefault) {
+    element.setAttribute('movable', String(block.isOwnMovable()));
   }
-  if (!block.isOwnEditable()) {
-    element.setAttribute('editable', 'false');
+  if (block.isOwnEditable() !== block.editableDefault) {
+    element.setAttribute('editable', String(block.isOwnEditable()));
   }
 
   const nextBlock = block.getNextBlock();

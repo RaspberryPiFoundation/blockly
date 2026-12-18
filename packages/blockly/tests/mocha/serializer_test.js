@@ -109,6 +109,36 @@ Serializer.Attributes.NotEditable = new SerializerTestCase(
     '<block type="logic_negate" id="id******************" editable="false" x="42" y="42"></block>' +
     '</xml>',
 );
+Serializer.Attributes.InitLocked = new SerializerTestCase(
+  'InitLocked',
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="init_state_block" id="id******************" x="42" y="42"></block>' +
+    '</xml>',
+);
+Serializer.Attributes.DeletableOverInit = new SerializerTestCase(
+  'DeletableOverInit',
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="init_state_block" id="id******************" deletable="true" x="42" y="42"></block>' +
+    '</xml>',
+);
+Serializer.Attributes.MovableOverInit = new SerializerTestCase(
+  'MovableOverInit',
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="init_state_block" id="id******************" movable="true" x="42" y="42"></block>' +
+    '</xml>',
+);
+Serializer.Attributes.EditableOverInit = new SerializerTestCase(
+  'EditableOverInit',
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="init_state_block" id="id******************" editable="true" x="42" y="42"></block>' +
+    '</xml>',
+);
+Serializer.Attributes.ExpandedOverInit = new SerializerTestCase(
+  'ExpandedOverInit',
+  '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="init_state_block" id="id******************" collapsed="false" x="42" y="42"></block>' +
+    '</xml>',
+);
 Serializer.Attributes.testCases = [
   Serializer.Attributes.Basic,
   Serializer.Attributes.Collapsed,
@@ -117,6 +147,11 @@ Serializer.Attributes.testCases = [
   Serializer.Attributes.NotDeletable,
   Serializer.Attributes.NotMovable,
   Serializer.Attributes.NotEditable,
+  Serializer.Attributes.InitLocked,
+  Serializer.Attributes.DeletableOverInit,
+  Serializer.Attributes.MovableOverInit,
+  Serializer.Attributes.EditableOverInit,
+  Serializer.Attributes.ExpandedOverInit,
 ];
 
 Serializer.Attributes.Inline = new SerializerTestSuite('Inline');
@@ -2080,6 +2115,16 @@ const runSerializerTestSuite = (serializer, deserializer, testSuite) => {
     setup(function () {
       sharedTestSetup.call(this);
       this.workspace = new Blockly.Workspace();
+      // Changes its attributes in init, so serialization has to record
+      // changing them back.
+      Blockly.Blocks['init_state_block'] = {
+        init: function () {
+          this.setDeletable(false);
+          this.setMovable(false);
+          this.setEditable(false);
+          this.setCollapsed(true);
+        },
+      };
     });
 
     teardown(function () {
