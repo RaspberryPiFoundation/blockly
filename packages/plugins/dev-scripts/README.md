@@ -35,4 +35,9 @@ browser session. Used for UI, keyboard navigation, or any browser-specific tests
 which the node tests cannot cover.
 
 When writing WebdriverIO tests, there are some helper functions available which
-can be imported from `@blockly/dev-scripts`.
+can be imported from `@blockly/dev-scripts`:
+
+ - getBlockElementById
+ - getFieldValueOfBlock
+ - getFieldElement
+ - waitForFocusWithin
