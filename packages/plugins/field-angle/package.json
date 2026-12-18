@@ -11,7 +11,8 @@
     "prepublishOnly": "npm run clean && npm run build",
     "start": "blockly-scripts start",
     "test": "blockly-scripts test",
-    "test-mocha-interactive": "blockly-scripts test-mocha-interactive"
+    "test-mocha-interactive": "blockly-scripts test-mocha-interactive",
+    "test-browser": "blockly-scripts test-browser"
   },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -55,7 +56,8 @@
     "@blockly/dev-scripts": "^13.4.0",
     "@blockly/dev-tools": "^13.4.0",
     "chai": "^6.3.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "webdriverio": "^10.0.2"
   },
   "peerDependencies": {
     "blockly": "^13.2.0"
