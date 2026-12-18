@@ -18,3 +18,26 @@ Builds the package into the `dist/esm` and `dist/cjs` directories.
 ### `blockly-scripts clean`
 
 Deletes the `dist` and `build` directories if they exist.
+
+### `blockly-scripts test`
+
+Runs any mocha tests that match `test/*.mocha.js` in Node.
+
+### `blockly-scripts test-mocha-interactive`
+
+Runs any mocha tests that match `test/*.mocha.js` in an interactive browser
+session.
+
+### `blockly-scripts test-browser`
+
+Runs any tests that match the pattern `test/browser/*_test.js` in a WebdriverIO
+browser session. Used for UI, keyboard navigation, or any browser-specific tests
+which the node tests cannot cover.
+
+When writing WebdriverIO tests, there are some helper functions available which
+can be imported from `@blockly/dev-scripts`:
+
+- getBlockElementById
+- getFieldValueOfBlock
+- getFieldElement
+- waitForFocusWithin
