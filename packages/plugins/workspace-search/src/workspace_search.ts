@@ -610,6 +610,27 @@ export class WorkspaceSearch
   }
 
   /**
+   * Returns the topmost collapsed surrounding ancestor of a block, or null if
+   * no surrounding ancestor is collapsed.
+   *
+   * @param block The block to check.
+   * @returns The outermost collapsed surrounding ancestor, or null.
+   */
+  private getTopmostCollapsedAncestor(
+    block: Blockly.BlockSvg,
+  ): Blockly.BlockSvg | null {
+    let parent = block.getSurroundParent();
+    let collapsedParent: Blockly.BlockSvg | null = null;
+    while (parent) {
+      if (parent.isCollapsed()) {
+        collapsedParent = parent;
+      }
+      parent = parent.getSurroundParent();
+    }
+    return collapsedParent;
+  }
+
+  /**
    * Returns pool of blocks to search from.
    *
    * @param workspace The workspace to get blocks from.
@@ -617,11 +638,7 @@ export class WorkspaceSearch
    */
   private getSearchPool(workspace: Blockly.WorkspaceSvg): Blockly.BlockSvg[] {
     const blocks = workspace.getAllBlocks(true);
-    return blocks.filter((block) => {
-      // Filter out blocks contained inside of another collapsed block.
-      const surroundParent = block.getSurroundParent();
-      return !surroundParent || !surroundParent.isCollapsed();
-    });
+    return blocks.filter((block) => !this.getTopmostCollapsedAncestor(block));
   }
 
   /**
@@ -677,10 +694,13 @@ export class WorkspaceSearch
     if (!caseSensitive) {
       searchText = searchText.toLowerCase();
     }
-    const searchGroup = this.getSearchPool(workspace);
-    return searchGroup.filter((block) =>
-      this.isBlockMatch(block, searchText, caseSensitive),
-    );
+    const matchingBlocks = new Set<Blockly.BlockSvg>();
+    for (const block of workspace.getAllBlocks(true)) {
+      if (this.isBlockMatch(block, searchText, caseSensitive)) {
+        matchingBlocks.add(this.getTopmostCollapsedAncestor(block) ?? block);
+      }
+    }
+    return Array.from(matchingBlocks);
   }
 
   /**
