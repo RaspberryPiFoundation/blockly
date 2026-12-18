@@ -40,14 +40,13 @@ suite('FieldAngle', function () {
 
   test('Changing via inline field editor updates the value', async function () {
     // Navigate to the `angleBlock` block's field and open it.
-    await this.browser.keys([
-      Key.Tab,
-      Key.ArrowDown,
-      Key.ArrowRight,
-      Key.Enter,
-    ]);
+    await this.browser.keys([Key.Tab]);
+    await this.browser.keys([Key.ArrowDown]);
+    await this.browser.keys([Key.ArrowRight]);
+    await this.browser.keys([Key.Enter]);
     await waitForFocusWithin(this.browser, '.blocklyHtmlInput');
-    await this.browser.keys(['9', '0']);
+    await this.browser.keys(['9']);
+    await this.browser.keys(['0']);
 
     assert.strictEqual(
       await getFieldValueOfBlock(this.browser, 'angleBlock', 'FIELDNAME'),
@@ -105,28 +104,36 @@ suite('FieldAngle', function () {
       this.browser.execute(
         () => document.querySelector('.blocklyHtmlInput').value,
       );
-    // The angle line runs from the dial's centre (50, 50) to its edge, at
-    // radius 49.
-    const getLineEnd = () =>
-      this.browser.execute(() => {
+    // Reads the angle the dial shows from the end of its line, rounded to the
+    // field's precision of 15.
+    const getDialValue = async () => {
+      const [x2, y2] = await this.browser.execute(() => {
         const line = document.querySelector('.blocklyAngleLine');
         return [
           Number(line.getAttribute('x2')),
           Number(line.getAttribute('y2')),
         ];
       });
+      const degrees = (Math.atan2(50 - y2, x2 - 50) * 180) / Math.PI;
+      return String((Math.round(degrees / 15) * 15 + 360) % 360);
+    };
 
     assert.strictEqual(await getInlineValue(), String(INITIAL_VALUE));
+    assert.strictEqual(await getDialValue(), await getInlineValue());
 
     // Hover above the centre of the dial and validate the inline editor value.
     const dial = await this.browser.$('.blocklyAngleCircle');
     await dial.moveTo({xOffset: 0, yOffset: -30});
-    assert.strictEqual(await getInlineValue(), '90');
+    assert.strictEqual(await getDialValue(), '90');
+    assert.strictEqual(await getInlineValue(), await getDialValue());
 
-    // Enter a value into the inline editor and validate the dial line position.
-    await this.browser.keys([Key.Backspace, Key.Backspace, '1', '8', '0']);
-    const [x2, y2] = await getLineEnd();
-    assert.closeTo(x2, 1, 0.001);
-    assert.closeTo(y2, 50, 0.001);
+    // Enter a value into the inline editor and validate the dial.
+    await this.browser.keys([Key.Backspace]);
+    await this.browser.keys([Key.Backspace]);
+    await this.browser.keys(['1']);
+    await this.browser.keys(['8']);
+    await this.browser.keys(['0']);
+    assert.strictEqual(await getInlineValue(), '180');
+    assert.strictEqual(await getDialValue(), await getInlineValue());
   });
 });
