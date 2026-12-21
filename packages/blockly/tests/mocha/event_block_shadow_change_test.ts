@@ -6,6 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import type sinon from 'sinon';
 import {
   defineRowBlock,
   defineStackBlock,
@@ -17,12 +18,13 @@ import {
 
 suite('Block Shadow Change Event', function () {
   const shadowState = {'type': 'row_block', 'id': 'shadow_id'};
+  let clock: sinon.SinonFakeTimers;
   let workspace: Blockly.Workspace;
   let block: Blockly.Block;
   let connection: Blockly.Connection;
 
   setup(function (this: Mocha.Context) {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     defineRowBlock();
     defineStackBlock();
     workspace = new Blockly.Workspace();
@@ -48,6 +50,7 @@ suite('Block Shadow Change Event', function () {
     const events: Blockly.Events.Abstract[] = [];
     workspace.addChangeListener((e) => events.push(e));
     connection.setShadowState(null);
+    clock.runAll();
 
     const shadowEvents = events.filter(
       (e) => e instanceof Blockly.Events.BlockShadowChange,
@@ -61,6 +64,7 @@ suite('Block Shadow Change Event', function () {
 
   test('Undo and redo a removed shadow', function () {
     connection.setShadowState(null);
+    clock.runAll();
     assert.isNull(connection.targetBlock());
 
     workspace.undo(false);
@@ -74,6 +78,7 @@ suite('Block Shadow Change Event', function () {
 
   test('Undo and redo a replaced shadow', function () {
     connection.setShadowState({'type': 'row_block', 'id': 'new_id'});
+    clock.runAll();
 
     workspace.undo(false);
     assert.equal(connection.targetBlock()?.id, 'shadow_id');
@@ -89,6 +94,7 @@ suite('Block Shadow Change Event', function () {
     workspace.clearUndo();
 
     connection.setShadowState(null);
+    clock.runAll();
     workspace.undo(false);
     assert.equal(connection.targetBlock(), realBlock);
     assert.equal(connection.getShadowState()?.['id'], 'shadow_id');
@@ -99,6 +105,7 @@ suite('Block Shadow Change Event', function () {
 
   test('Undo a shadow set with setShadowDom', function () {
     connection.setShadowDom(null);
+    clock.runAll();
 
     workspace.undo(false);
     assert.equal(connection.targetBlock()?.id, 'shadow_id');
@@ -110,6 +117,7 @@ suite('Block Shadow Change Event', function () {
     assert.exists(nextConnection);
     workspace.clearUndo();
     nextConnection.setShadowState({'type': 'stack_block', 'id': 'next_id'});
+    clock.runAll();
     assert.equal(stackBlock.getNextBlock()?.id, 'next_id');
 
     workspace.undo(false);
