@@ -61,7 +61,7 @@ export enum Order {
   LOGICAL_XOR = 22,       // xor
   LOGICAL_OR_WEAK = 23,   // or
   NONE = 99,              // (...)
-};
+}
 
 export class PhpGenerator extends CodeGenerator {
   /** List of outer-inner pairings that do NOT require parentheses. */
