@@ -38,7 +38,7 @@ export enum Order {
   AND = 8,             // and
   OR = 9,              // or
   NONE = 99,
-};
+}
 
 /**
  * Lua code generator class.

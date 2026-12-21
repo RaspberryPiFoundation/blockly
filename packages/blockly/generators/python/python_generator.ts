@@ -46,7 +46,7 @@ export enum Order {
   CONDITIONAL = 15,       // if else
   LAMBDA = 16,            // lambda
   NONE = 99,              // (...)
-};
+}
 
 /**
  * PythonScript code generator class.
