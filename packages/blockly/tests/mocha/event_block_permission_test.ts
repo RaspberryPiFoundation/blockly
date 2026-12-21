@@ -6,6 +6,7 @@
 
 import * as Blockly from '#core/blockly.js';
 import {assert} from 'chai';
+import type sinon from 'sinon';
 import {defineStackBlock} from './test_helpers/block_definitions.ts';
 import {
   DEFAULT_INJECT_OPTIONS,
@@ -43,14 +44,16 @@ suite('Block Permission Change Events', function () {
       setPermitted: (block, value) => block.setMovable(value),
     },
   ];
+  let clock: sinon.SinonFakeTimers;
   let workspace: Blockly.Workspace;
   let block: Blockly.Block;
 
   setup(function (this: Mocha.Context) {
-    sharedTestSetup.call(this);
+    ({clock} = sharedTestSetup.call(this));
     defineStackBlock();
     workspace = new Blockly.Workspace();
     block = workspace.newBlock('stack_block', 'block_id');
+    clock.runAll();
     workspace.clearUndo();
   });
 
@@ -69,6 +72,7 @@ suite('Block Permission Change Events', function () {
         const events: Blockly.Events.Abstract[] = [];
         workspace.addChangeListener((e) => events.push(e));
         setPermitted(block, false);
+        clock.runAll();
 
         assert.lengthOf(events, 1);
         const event = events[0];
@@ -81,11 +85,13 @@ suite('Block Permission Change Events', function () {
         const events: Blockly.Events.Abstract[] = [];
         workspace.addChangeListener((e) => events.push(e));
         setPermitted(block, true);
+        clock.runAll();
         assert.isEmpty(events);
       });
 
       test('Undo and redo', function () {
         setPermitted(block, false);
+        clock.runAll();
         workspace.undo(false);
         assert.isTrue(isPermitted(block));
         workspace.undo(true);
