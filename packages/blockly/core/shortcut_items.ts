@@ -513,12 +513,18 @@ export function registerMovementShortcuts() {
     workspace: WorkspaceSvg,
   ): IDraggable | undefined => {
     const node = getFocusManager().getFocusedNode();
-    if (isDraggable(node)) return node;
-    return (
-      workspace
-        .getNavigator()
-        .getSourceBlockFromNode(getFocusManager().getFocusedNode()) ?? undefined
-    );
+    let draggable = isDraggable(node)
+      ? node
+      : workspace.getNavigator().getSourceBlockFromNode(node);
+    // Shadow blocks are moved by moving their parent, so resolve to the
+    // closest non-shadow ancestor in order to check whether that can move, as
+    // pointer drags do.
+    while (draggable instanceof BlockSvg && draggable.isShadow()) {
+      const parent = draggable.getParent();
+      if (!parent) break;
+      draggable = parent;
+    }
+    return draggable ?? undefined;
   };
 
   const shiftM = ShortcutRegistry.registry.createSerializedKey(KeyCodes.M, [
