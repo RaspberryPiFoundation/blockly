@@ -1744,6 +1744,110 @@ suite('Keyboard-driven movement', function () {
     });
   });
 
+  suite('of shadow blocks', function () {
+    setup(function () {
+      this.parent = Blockly.serialization.blocks.append(
+        {
+          type: 'math_arithmetic',
+          x: 50,
+          y: 50,
+          fields: {OP: 'ADD'},
+          inputs: {
+            A: {
+              shadow: {
+                type: 'math_arithmetic',
+                inputs: {
+                  A: {shadow: {type: 'math_number', fields: {NUM: 1}}},
+                },
+              },
+            },
+            B: {shadow: {type: 'math_number', fields: {NUM: 2}}},
+          },
+        },
+        this.workspace,
+      );
+      this.shadow = this.parent.getInputTargetBlock('B');
+      this.nestedShadow = this.parent
+        .getInputTargetBlock('A')
+        .getInputTargetBlock('A');
+      this.modifiers = [Blockly.utils.KeyCodes.CTRL_CMD];
+    });
+
+    teardown(function () {
+      if (Blockly.KeyboardMover.mover.isMoving()) {
+        cancelMove(this.workspace);
+      }
+    });
+
+    suite('with an immovable parent', function () {
+      setup(function () {
+        this.parent.setMovable(false);
+      });
+
+      for (const [name, start] of [
+        ['move', startMove],
+        ['stack move', startMoveStack],
+      ]) {
+        test(`does not start a ${name} from a shadow`, function () {
+          const originalBounds = this.parent.getBoundingRectangle();
+          Blockly.getFocusManager().focusNode(this.shadow);
+          start(this.workspace);
+          assert.isFalse(Blockly.KeyboardMover.mover.isMoving());
+          moveRight(this.workspace, this.modifiers);
+          assert.deepEqual(this.parent.getBoundingRectangle(), originalBounds);
+        });
+      }
+
+      test('does not start a move from a nested shadow', function () {
+        Blockly.getFocusManager().focusNode(this.nestedShadow);
+        startMove(this.workspace);
+        assert.isFalse(Blockly.KeyboardMover.mover.isMoving());
+      });
+
+      test("does not start a move from a shadow's field", function () {
+        Blockly.getFocusManager().focusNode(this.shadow.getField('NUM'));
+        startMove(this.workspace);
+        assert.isFalse(Blockly.KeyboardMover.mover.isMoving());
+      });
+    });
+
+    suite('with a movable parent', function () {
+      test('moves the parent from a shadow', function () {
+        const originalBounds = this.parent.getBoundingRectangle();
+        Blockly.getFocusManager().focusNode(this.shadow);
+        startMove(this.workspace);
+        assert.isTrue(Blockly.KeyboardMover.mover.isMoving());
+        assert.strictEqual(
+          Blockly.getFocusManager().getFocusedNode(),
+          this.parent,
+        );
+        moveRight(this.workspace, this.modifiers);
+        endMove(this.workspace);
+        const newBounds = this.parent.getBoundingRectangle();
+        assert.isAbove(newBounds.right, originalBounds.right);
+        assert.strictEqual(this.shadow.getParent(), this.parent);
+      });
+
+      test('moves the parent from a nested shadow', function () {
+        const originalBounds = this.parent.getBoundingRectangle();
+        Blockly.getFocusManager().focusNode(this.nestedShadow);
+        startMove(this.workspace);
+        assert.isTrue(Blockly.KeyboardMover.mover.isMoving());
+        moveRight(this.workspace, this.modifiers);
+        endMove(this.workspace);
+        const newBounds = this.parent.getBoundingRectangle();
+        assert.isAbove(newBounds.right, originalBounds.right);
+      });
+
+      test('moves the parent from an immovable shadow', function () {
+        this.shadow.setMovable(false);
+        Blockly.getFocusManager().focusNode(this.shadow);
+        startMove(this.workspace);
+        assert.isTrue(Blockly.KeyboardMover.mover.isMoving());
+      });
+    });
+  });
+
   suite('of bubbles', function () {
     setup(async function () {
       const commentBlock = this.workspace.newBlock('logic_compare');
