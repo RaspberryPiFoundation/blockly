@@ -555,6 +555,84 @@ suite('ARIA', function () {
       assert.include(label, 'disabled');
     });
 
+    suite('Blocks disabled by an ancestor', function () {
+      function getLabel(block: Blockly.BlockSvg) {
+        return Blockly.utils.aria.getState(
+          block.getFocusableElement(),
+          Blockly.utils.aria.State.LABEL,
+        );
+      }
+
+      function connectToInput(
+        parent: Blockly.BlockSvg,
+        inputName: string,
+        childConnection: Blockly.Connection | null,
+      ) {
+        const inputConnection = parent.getInput(inputName)?.connection;
+        assert.exists(inputConnection);
+        assert.exists(childConnection);
+        inputConnection.connect(childConnection);
+      }
+
+      test('Children of a disabled block indicate that in their label', function () {
+        const ifBlock = makeBlock('controls_if');
+        const printBlock = makeBlock('text_print');
+        const boolBlock = makeBlock('logic_boolean');
+        connectToInput(ifBlock, 'DO0', printBlock.previousConnection);
+        connectToInput(ifBlock, 'IF0', boolBlock.outputConnection);
+        assert.notInclude(getLabel(printBlock), 'disabled');
+        assert.notInclude(getLabel(boolBlock), 'disabled');
+
+        ifBlock.setDisabledReason(true, 'testing');
+
+        assert.include(getLabel(printBlock), 'disabled');
+        assert.include(getLabel(boolBlock), 'disabled');
+      });
+
+      test('Deeper descendants of a disabled block indicate that in their label', function () {
+        const outerBlock = makeBlock('controls_if');
+        const innerBlock = makeBlock('controls_if');
+        const firstPrintBlock = makeBlock('text_print');
+        const secondPrintBlock = makeBlock('text_print');
+        connectToInput(outerBlock, 'DO0', innerBlock.previousConnection);
+        connectToInput(innerBlock, 'DO0', firstPrintBlock.previousConnection);
+        const nextConnection = firstPrintBlock.nextConnection;
+        const previousConnection = secondPrintBlock.previousConnection;
+        assert.exists(nextConnection);
+        assert.exists(previousConnection);
+        nextConnection.connect(previousConnection);
+
+        outerBlock.setDisabledReason(true, 'testing');
+
+        assert.include(getLabel(innerBlock), 'disabled');
+        assert.include(getLabel(firstPrintBlock), 'disabled');
+        assert.include(getLabel(secondPrintBlock), 'disabled');
+      });
+
+      test('Re-enabling the parent removes the disabled label from its children', function () {
+        const ifBlock = makeBlock('controls_if');
+        const printBlock = makeBlock('text_print');
+        connectToInput(ifBlock, 'DO0', printBlock.previousConnection);
+        ifBlock.setDisabledReason(true, 'testing');
+        assert.include(getLabel(printBlock), 'disabled');
+
+        ifBlock.setDisabledReason(false, 'testing');
+
+        assert.notInclude(getLabel(printBlock), 'disabled');
+      });
+
+      test('Blocks connected to a disabled block indicate that in their label', function () {
+        const ifBlock = makeBlock('controls_if');
+        ifBlock.setDisabledReason(true, 'testing');
+        const printBlock = makeBlock('text_print');
+        assert.notInclude(getLabel(printBlock), 'disabled');
+
+        connectToInput(ifBlock, 'DO0', printBlock.previousConnection);
+
+        assert.include(getLabel(printBlock), 'disabled');
+      });
+    });
+
     test('Collapsed blocks indicate that in their label', function () {
       const block = makeBlock('text_print');
       let label = Blockly.utils.aria.getState(
