@@ -704,7 +704,8 @@ function getConnectionPreposition(
 }
 
 /**
- * Returns a label indicating that the block is disabled.
+ * Returns a label indicating that the block is disabled, either directly or
+ * because one of its surrounding ancestors is disabled.
  *
  * @internal
  * @param block The block to generate a label for.
@@ -712,7 +713,8 @@ function getConnectionPreposition(
  *     undefined.
  */
 function getDisabledLabel(block: BlockSvg) {
-  return block.isEnabled() ? undefined : Msg['BLOCK_LABEL_DISABLED'];
+  const disabled = !block.isEnabled() || block.getInheritedDisabled();
+  return disabled ? Msg['BLOCK_LABEL_DISABLED'] : undefined;
 }
 
 /**
