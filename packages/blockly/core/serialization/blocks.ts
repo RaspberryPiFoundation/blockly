@@ -134,20 +134,20 @@ export function save(
  * @param state The state object to append to.
  */
 function saveAttributes(block: Block, state: State) {
-  if (block.isCollapsed()) {
-    state['collapsed'] = true;
+  if (block.isCollapsed() !== block.collapsedDefault) {
+    state['collapsed'] = block.isCollapsed();
   }
   if (!block.isEnabled()) {
     state['disabledReasons'] = Array.from(block.getDisabledReasons());
   }
-  if (!block.isOwnDeletable()) {
-    state['deletable'] = false;
+  if (block.isOwnDeletable() !== block.deletableDefault) {
+    state['deletable'] = block.isOwnDeletable();
   }
-  if (!block.isOwnMovable()) {
-    state['movable'] = false;
+  if (block.isOwnMovable() !== block.movableDefault) {
+    state['movable'] = block.isOwnMovable();
   }
-  if (!block.isOwnEditable()) {
-    state['editable'] = false;
+  if (block.isOwnEditable() !== block.editableDefault) {
+    state['editable'] = block.isOwnEditable();
   }
   if (
     block.inputsInline !== undefined &&
@@ -518,17 +518,17 @@ function loadCoords(block: Block, state: State) {
  * @param state The state object to reference.
  */
 function loadAttributes(block: Block, state: State) {
-  if (state['collapsed']) {
-    block.setCollapsed(true);
+  if (state['collapsed'] !== undefined) {
+    block.setCollapsed(state['collapsed']);
   }
-  if (state['deletable'] === false) {
-    block.setDeletable(false);
+  if (state['deletable'] !== undefined) {
+    block.setDeletable(state['deletable']);
   }
-  if (state['movable'] === false) {
-    block.setMovable(false);
+  if (state['movable'] !== undefined) {
+    block.setMovable(state['movable']);
   }
-  if (state['editable'] === false) {
-    block.setEditable(false);
+  if (state['editable'] !== undefined) {
+    block.setEditable(state['editable']);
   }
   if (state['enabled'] === false) {
     // Before May 2024 we just used 'enabled', with no reasons.

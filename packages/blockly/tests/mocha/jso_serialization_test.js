@@ -30,6 +30,16 @@ suite('JSO Serialization', function () {
     defineStackBlock();
     defineRowBlock();
     defineStatementBlock();
+    // Changes its attributes in init, so serialization has to record
+    // changing them back.
+    Blockly.Blocks['init_state_block'] = {
+      init: function () {
+        this.setDeletable(false);
+        this.setMovable(false);
+        this.setEditable(false);
+        this.setCollapsed(true);
+      },
+    };
 
     this.variableMap = this.workspace.getVariableMap();
   });
@@ -83,6 +93,19 @@ suite('JSO Serialization', function () {
           block.setCollapsed(false);
           const jso = Blockly.serialization.blocks.save(block);
           assertNoProperty(jso, 'collapsed');
+        });
+
+        test('True, matching default', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'collapsed');
+        });
+
+        test('False, not matching default', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          block.setCollapsed(false);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'collapsed', false);
         });
       });
 
@@ -163,6 +186,90 @@ suite('JSO Serialization', function () {
           block.data = 'some data';
           const jso = Blockly.serialization.blocks.save(block);
           assertProperty(jso, 'data', 'some data');
+        });
+      });
+
+      suite('Deletable', function () {
+        test('True, matching default', function () {
+          const block = this.workspace.newBlock('row_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'deletable');
+        });
+
+        test('False', function () {
+          const block = this.workspace.newBlock('row_block');
+          block.setDeletable(false);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'deletable', false);
+        });
+
+        test('False, matching default', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'deletable');
+        });
+
+        test('True', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          block.setDeletable(true);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'deletable', true);
+        });
+      });
+
+      suite('Movable', function () {
+        test('True, matching default', function () {
+          const block = this.workspace.newBlock('row_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'movable');
+        });
+
+        test('False', function () {
+          const block = this.workspace.newBlock('row_block');
+          block.setMovable(false);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'movable', false);
+        });
+
+        test('False, matching default', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'movable');
+        });
+
+        test('True', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          block.setMovable(true);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'movable', true);
+        });
+      });
+
+      suite('Editable', function () {
+        test('True, matching default', function () {
+          const block = this.workspace.newBlock('row_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'editable');
+        });
+
+        test('False', function () {
+          const block = this.workspace.newBlock('row_block');
+          block.setEditable(false);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'editable', false);
+        });
+
+        test('False, matching default', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          const jso = Blockly.serialization.blocks.save(block);
+          assertNoProperty(jso, 'editable');
+        });
+
+        test('True', function () {
+          const block = this.workspace.newBlock('init_state_block');
+          block.setEditable(true);
+          const jso = Blockly.serialization.blocks.save(block);
+          assertProperty(jso, 'editable', true);
         });
       });
     });

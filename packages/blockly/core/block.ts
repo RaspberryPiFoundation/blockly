@@ -235,6 +235,38 @@ export class Block {
   type!: string;
   // Record initial inline state.
   inputsInlineDefault?: boolean;
+
+  /**
+   * Whether the block was collapsed once its type's init function had run.
+   * Serialization only records the collapsed state when it differs from this.
+   *
+   * @internal
+   */
+  collapsedDefault = false;
+
+  /**
+   * Whether the block was deletable once its type's init function had run.
+   * Serialization only records the deletable state when it differs from this.
+   *
+   * @internal
+   */
+  deletableDefault = true;
+
+  /**
+   * Whether the block was movable once its type's init function had run.
+   * Serialization only records the movable state when it differs from this.
+   *
+   * @internal
+   */
+  movableDefault = true;
+
+  /**
+   * Whether the block was editable once its type's init function had run.
+   * Serialization only records the editable state when it differs from this.
+   *
+   * @internal
+   */
+  editableDefault = true;
   workspace: Workspace;
 
   /** A custom provider for generating the aria role description for this block. */
@@ -312,6 +344,10 @@ export class Block {
       eventUtils.setRecordUndo(initialUndoFlag);
     }
     this.inputsInlineDefault = this.inputsInline;
+    this.deletableDefault = this.deletable;
+    this.movableDefault = this.movable;
+    this.editableDefault = this.editable;
+    this.collapsedDefault = this.collapsed_;
 
     // Bind an onchange function, if it exists.
     if (typeof this.onchange === 'function') {
