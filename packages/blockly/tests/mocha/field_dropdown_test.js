@@ -196,6 +196,49 @@ suite('Dropdown Fields', function () {
       assertFieldValue(this.field, 'B', 'b');
     });
   });
+  suite('Display text direction', function () {
+    setup(function () {
+      defineRowBlock();
+      this.options = [
+        ['10 عناصر', 'TEN'],
+        ['abc 123', 'ABC'],
+      ];
+    });
+    teardown(function () {
+      workspaceTeardown.call(this, this.workspace);
+    });
+
+    test('RTL block wraps the text in a right-to-left embedding', function () {
+      this.workspace = new Blockly.Workspace(new Blockly.Options({rtl: true}));
+      const block = this.workspace.newBlock('row_block');
+      const field = new Blockly.FieldDropdown(this.options);
+      block.appendDummyInput().appendField(field, 'DROPDOWN');
+
+      assert.equal(field.getDisplayText_(), '\u202B10\u00A0عناصر\u202C');
+      field.setValue('ABC');
+      assert.equal(field.getDisplayText_(), '\u202Babc\u00A0123\u202C');
+    });
+
+    test('RTL block does not reverse the text with an override', function () {
+      this.workspace = new Blockly.Workspace(new Blockly.Options({rtl: true}));
+      const block = this.workspace.newBlock('row_block');
+      const field = new Blockly.FieldDropdown(this.options);
+      block.appendDummyInput().appendField(field, 'DROPDOWN');
+
+      const text = field.getDisplayText_();
+      assert.notInclude(text, '\u202E');
+      assert.notInclude(text, '\u200F');
+    });
+
+    test('LTR block shows the text without direction marks', function () {
+      this.workspace = new Blockly.Workspace(new Blockly.Options({rtl: false}));
+      const block = this.workspace.newBlock('row_block');
+      const field = new Blockly.FieldDropdown(this.options);
+      block.appendDummyInput().appendField(field, 'DROPDOWN');
+
+      assert.equal(field.getDisplayText_(), '10\u00A0عناصر');
+    });
+  });
   suite('setOptions', function () {
     setup(function () {
       this.field = new Blockly.FieldDropdown([
