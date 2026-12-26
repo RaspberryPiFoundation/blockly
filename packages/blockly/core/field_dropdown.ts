@@ -602,6 +602,25 @@ export class FieldDropdown extends Field<string> {
     this.positionTextElement_(arrowX + xPadding, imageWidth + arrowWidth);
   }
 
+  /**
+   * Get the text to display on the block.
+   *
+   * On RTL blocks, the text is wrapped in a Right-to-Left Embedding (U+202B)
+   * and a Pop Directional Formatting (U+202C), so that it is laid out the same
+   * way as in the dropdown menu. The Right-to-Left Mark that the base class
+   * appends only affects the end of the text, so options that mix RTL and LTR
+   * characters (e.g. "10 عناصر") could be shown in a different order on the
+   * block. A Right-to-Left Override is not used, because it would also reverse
+   * the characters of Latin words and numbers (e.g. "12" would become "21").
+   *
+   * @returns Text to display.
+   */
+  protected override getDisplayText_(): string {
+    const text = super.getDisplayText_();
+    if (!this.getSourceBlock()?.RTL) return text;
+    return '\u202B' + text.replace(/\u200F$/, '') + '\u202C';
+  }
+
   /** Renders the selected option, which must be text. */
   private renderSelectedText() {
     // Retrieves the selected option to display through getText_.
