@@ -183,7 +183,7 @@
     "@types/mocha": "^10.0.10",
     "@types/sinon": "^22.0.0",
     "chai": "^6.3.0",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "esbuild": "^0.28.2",
     "google-closure-compiler": "^20261207.0.0",
     "http-server": "^14.1.1",
